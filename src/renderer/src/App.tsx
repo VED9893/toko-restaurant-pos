@@ -1,0 +1,160 @@
+import React, { useEffect, useState } from 'react'
+import {
+  LayoutDashboard, ShoppingBag, Grid2X2, ChefHat, UtensilsCrossed, Receipt, QrCode,
+  Boxes, Truck, Users, Bike, Wallet, UserCog, BarChart3, Settings,
+  Maximize2, LogOut, Menu as MenuIcon
+} from 'lucide-react'
+import { useAppStore, type PageId } from './store/app'
+import { rpcCall } from './lib/rpc'
+import { SetupWizard, LoginScreen, ManagerOverrideModal } from './components/AuthScreens'
+import { DashboardPage } from './pages/DashboardPage'
+import { PosPage } from './pages/PosPage'
+import { TablesPage } from './pages/TablesPage'
+import { KdsPage } from './pages/KdsPage'
+import { MenuPage } from './pages/MenuPage'
+import { BillingPage } from './pages/BillingPage'
+import { QrOrderingPage } from './pages/QrOrderingPage'
+import { InventoryPage } from './pages/InventoryPage'
+import { PurchasesPage } from './pages/PurchasesPage'
+import { CustomersPage } from './pages/CustomersPage'
+import { DeliveryPage } from './pages/DeliveryPage'
+import { ExpensesPage } from './pages/ExpensesPage'
+import { StaffPage } from './pages/StaffPage'
+import { ReportsPage } from './pages/ReportsPage'
+import { SettingsPage } from './pages/SettingsPage'
+
+const NAV_ITEMS: { id: PageId; label: string; icon: React.ComponentType<{ size?: number | string }>; perm?: string }[] = [
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, perm: 'dashboard.view' },
+  { id: 'pos', label: 'POS Billing', icon: ShoppingBag, perm: 'pos.access' },
+  { id: 'tables', label: 'Tables', icon: Grid2X2, perm: 'table.view' },
+  { id: 'kds', label: 'Kitchen Display', icon: ChefHat, perm: 'kds.view' },
+  { id: 'menu', label: 'Menu Master', icon: UtensilsCrossed, perm: 'menu.view' },
+  { id: 'billing', label: 'Bills & Invoices', icon: Receipt, perm: 'pos.access' },
+  { id: 'qr', label: 'QR Ordering', icon: QrCode, perm: 'pos.access' },
+  { id: 'inventory', label: 'Inventory', icon: Boxes, perm: 'inventory.view' },
+  { id: 'purchases', label: 'Purchases', icon: Truck, perm: 'purchase.view' },
+  { id: 'customers', label: 'Customers', icon: Users, perm: 'customer.view' },
+  { id: 'delivery', label: 'Delivery', icon: Bike, perm: 'delivery.view' },
+  { id: 'expenses', label: 'Expenses', icon: Wallet, perm: 'expense.view' },
+  { id: 'staff', label: 'Staff & Waiters', icon: UserCog, perm: 'staff.view' },
+  { id: 'reports', label: 'Reports', icon: BarChart3, perm: 'reports.view' },
+  { id: 'settings', label: 'Settings', icon: Settings, perm: 'settings.view' }
+]
+
+export function App() {
+  const [boot, setBoot] = useState<{ ready: boolean; setupComplete: boolean; restaurantName: string }>({
+    ready: false, setupComplete: false, restaurantName: 'TOKO Restaurant POS'
+  })
+  const session = useAppStore((s) => s.session)
+  const setSession = useAppStore((s) => s.setSession)
+  const page = useAppStore((s) => s.page)
+  const setPage = useAppStore((s) => s.setPage)
+  const compactNav = useAppStore((s) => s.compactNav)
+  const toggleNav = useAppStore((s) => s.toggleNav)
+  const toasts = useAppStore((s) => s.toasts)
+
+  async function checkBoot() {
+    const st = await rpcCall<any>('setup.status')
+    setBoot({ ready: true, setupComplete: st.setupComplete, restaurantName: st.profile?.name || 'TOKO Restaurant POS' })
+    const saved = localStorage.getItem('toko_token')
+    if (st.setupComplete && saved) {
+      try {
+        const me = await rpcCall<any>('auth.me')
+        setSession(me)
+      } catch {
+        setSession(null)
+      }
+    }
+  }
+
+  useEffect(() => {
+    checkBoot()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'F1') { e.preventDefault(); setPage('pos') }
+      else if (e.key === 'F2') { e.preventDefault(); setPage('tables') }
+      else if (e.key === 'F3') { e.preventDefault(); setPage('kds') }
+      else if (e.key === 'F11') { e.preventDefault(); window.toko.window.toggleFullscreen() }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  if (!boot.ready) return <div style={{ height: '100vh', display: 'grid', placeItems: 'center', background: '#0f172a', color: '#fff', fontSize: 18, fontWeight: 700 }}>Starting TOKO Restaurant POS...</div>
+  if (!boot.setupComplete) return <><SetupWizard onDone={checkBoot} /><ToastLayer toasts={toasts} /></>
+  if (!session) return <><LoginScreen restaurantName={boot.restaurantName} /><ToastLayer toasts={toasts} /></>
+
+  const perms = new Set(session.user.permissions)
+  const visibleNav = NAV_ITEMS.filter((n) => !n.perm || perms.has(n.perm as any))
+
+  return (
+    <div className="app-shell">
+      <aside className={`sidebar ${compactNav ? 'compact' : ''}`}>
+        <div className="brand">
+          <img src="./logo.png" alt="TOKO" className="brand-logo" style={{ objectFit: 'cover', padding: 0 }} />
+          {!compactNav && (
+            <div style={{ minWidth: 0 }}>
+              <div className="brand-name">TOKO POS</div>
+              <div className="brand-sub" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{boot.restaurantName}</div>
+            </div>
+          )}
+        </div>
+        <nav className="nav-list">
+          {visibleNav.map((n) => {
+            const Icon = n.icon
+            return (
+              <button key={n.id} className={`nav-item ${page === n.id ? 'active' : ''}`} onClick={() => setPage(n.id)} title={n.label}>
+                <Icon size={18} />
+                {!compactNav && <span>{n.label}</span>}
+              </button>
+            )
+          })}
+        </nav>
+      </aside>
+
+      <div className="main-area">
+        <header className="topbar">
+          <div className="row">
+            <button className="btn btn-sm" onClick={toggleNav} title="Toggle Sidebar"><MenuIcon size={16} /></button>
+            <b style={{ fontSize: 16, color: 'var(--navy)' }}>{NAV_ITEMS.find((n) => n.id === page)?.label}</b>
+            <span style={{ fontSize: 11.5, color: 'var(--muted)' }}>F1 POS • F2 Tables • F3 KDS • F11 Fullscreen</span>
+          </div>
+          <div className="row">
+            <span className="badge b-orange">{session.user.name} ({session.user.roleName})</span>
+            {session.counter && <span className="badge b-gray">{session.counter.name}</span>}
+            <button className="btn btn-sm" onClick={() => window.toko.window.toggleFullscreen()} title="Toggle Fullscreen (F11)"><Maximize2 size={14} /></button>
+            <button className="btn btn-sm btn-navy" onClick={async () => { await rpcCall('auth.logout'); setSession(null) }}><LogOut size={14} /> Logout</button>
+          </div>
+        </header>
+
+        <main className={`page-body ${page === 'pos' ? 'flush' : ''}`}>
+          {page === 'dashboard' && <DashboardPage />}
+          {page === 'pos' && <PosPage />}
+          {page === 'tables' && <TablesPage />}
+          {page === 'kds' && <KdsPage />}
+          {page === 'menu' && <MenuPage />}
+          {page === 'billing' && <BillingPage />}
+          {page === 'qr' && <QrOrderingPage />}
+          {page === 'inventory' && <InventoryPage />}
+          {page === 'purchases' && <PurchasesPage />}
+          {page === 'customers' && <CustomersPage />}
+          {page === 'delivery' && <DeliveryPage />}
+          {page === 'expenses' && <ExpensesPage />}
+          {page === 'staff' && <StaffPage />}
+          {page === 'reports' && <ReportsPage />}
+          {page === 'settings' && <SettingsPage />}
+        </main>
+      </div>
+
+      <ManagerOverrideModal />
+      <ToastLayer toasts={toasts} />
+    </div>
+  )
+}
+
+function ToastLayer({ toasts }: { toasts: { id: number; text: string; kind: string }[] }) {
+  return (
+    <div className="toast-wrap">
+      {toasts.map((t) => <div key={t.id} className={`toast ${t.kind}`}>{t.text}</div>)}
+    </div>
+  )
+}

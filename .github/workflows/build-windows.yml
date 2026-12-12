@@ -1,0 +1,52 @@
+name: Build Windows Installer (.exe)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Run typecheck & E2E tests
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Build Windows NSIS Installer (.exe)
+        run: |
+          npm run build
+          npx electron-builder --win nsis --x64 --publish never
+
+      - name: Create ZIP package
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "dist/TOKO-Restaurant-POS-Setup-1.0.0.exe","README.md" -DestinationPath "dist/TOKO-Restaurant-POS-Windows-Installer.zip" -Force
+
+      - name: Publish GitHub Release with Direct Download Links
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: TOKO Restaurant POS v1.0.0 (Windows Installer)
+          body: |
+            ## TOKO Restaurant POS v1.0.0 — Windows 10 / 11 Installer
+            - **Direct `.exe` Installer:** Click `TOKO-Restaurant-POS-Setup-1.0.0.exe` below to download and double-click to install on your Desktop.
+            - **ZIP Package:** Click `TOKO-Restaurant-POS-Windows-Installer.zip` below.
+          files: |
+            dist/TOKO-Restaurant-POS-Setup-1.0.0.exe
+            dist/TOKO-Restaurant-POS-Windows-Installer.zip
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
