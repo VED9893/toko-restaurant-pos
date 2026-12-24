@@ -26,28 +26,31 @@ jobs:
           npm run typecheck
           npm test
 
-      - name: Build Windows NSIS Installer (.exe)
+      - name: Build Windows NSIS Installer (.exe) & Online Web Server
         run: |
-          npm run build
+          npm run build:web
           npx electron-builder --win nsis --x64 --publish never
 
-      - name: Create ZIP package
+      - name: Create ZIP packages (Windows + Online Web Hosting)
         shell: pwsh
         run: |
-          Compress-Archive -Path "dist/TOKO-Restaurant-POS-Setup-1.0.5.exe","README.md" -DestinationPath "dist/TOKO-Restaurant-POS-Windows-Installer.zip" -Force
+          Compress-Archive -Path "dist/TOKO-Restaurant-POS-Setup-1.0.6.exe","README.md" -DestinationPath "dist/TOKO-Restaurant-POS-Windows-Installer.zip" -Force
+          Compress-Archive -Path "out/renderer","out/server","package.json","Dockerfile","render.yaml","HOSTING.md" -DestinationPath "dist/TOKO-Restaurant-POS-Online-Web-Hosting.zip" -Force
 
       - name: Publish GitHub Release with Direct Download Links
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.5
-          name: TOKO Restaurant POS v1.0.5 (Windows Installer)
+          tag_name: v1.0.6
+          name: TOKO Restaurant POS v1.0.6 (Windows Installer + Online Web Hosting)
           body: |
-            ## TOKO Restaurant POS v1.0.5 — Windows 10 / 11 Installer
-            - **Single-Line POS Cart Items with Product Photos:** Every added product in the right POS billing panel now fits cleanly in **one single line** with its **product photo thumbnail**, status indicator, item name, `- qty +`, price, and note/delete buttons.
-            - **Larger POS Product Price Font:** Product prices in both Grid View and List View are now bigger and easier to read at a glance.
+            ## TOKO Restaurant POS v1.0.6 — Windows 10/11 Setup + Online Web Hosting Edition
+            - **Online Web Hosting Edition:** Run TOKO Restaurant POS online on any Node.js / Docker / VPS / Render / Railway hosting (`npm run start:web` or `Dockerfile` / `render.yaml`) with real-time SSE multi-device sync, browser printing, and persistent SQLite database.
+            - **Single-Line POS Cart Items with Product Photos:** Every added product in the right POS billing panel now fits cleanly in **one single line** with its **product photo thumbnail**, status dot, item name, `- qty +`, price, and note/delete buttons.
+            - **Larger POS Product Price Font:** Product prices in both Grid View and List View are bigger and easier to read.
             - Includes Table Order Notifications (Sound + Toast + Bell Badge), RED highlight for occupied tables (`T1`, `T2`, `T3`, All), Cancel Order (first, instant All Clear) & enlarged PRINT BILL (last), Grid/List + 1x-4x POS view, full-width left products when Table System is OFF, Item Photo Upload, Auto Bill Print Preview, 10 Bill Formats, Color Theme Customizer, Form Fields Customizer, USB/Bluetooth/Wi-Fi/LAN Printers, and Animated Login.
           files: |
-            dist/TOKO-Restaurant-POS-Setup-1.0.5.exe
+            dist/TOKO-Restaurant-POS-Setup-1.0.6.exe
             dist/TOKO-Restaurant-POS-Windows-Installer.zip
+            dist/TOKO-Restaurant-POS-Online-Web-Hosting.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

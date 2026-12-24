@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: toko-restaurant-pos
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: "3000"
+      - key: DATA_DIR
+        value: "/data"
+    disk:
+      name: toko-pos-data
+      mountPath: /data
+      sizeGB: 5

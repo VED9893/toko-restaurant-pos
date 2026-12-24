@@ -1,14 +1,16 @@
 {
   "name": "toko-restaurant-pos",
   "productName": "TOKO Restaurant POS",
-  "version": "1.0.5",
-  "description": "TOKO Restaurant POS – offline-first restaurant POS & management software for Windows",
+  "version": "1.0.6",
+  "description": "TOKO Restaurant POS – offline-first restaurant POS & management software for Windows and Online Web Hosting",
   "author": "TOKO <support@toko.local>",
   "main": "./out/main/index.js",
   "private": true,
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",
+    "build:web": "npm run build && npx esbuild src/server/index.ts --bundle --platform=node --target=node22 --format=cjs --outfile=out/server/index.cjs --external:better-sqlite3",
+    "start:web": "node out/server/index.cjs",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "test": "vitest run",
     "icons": "node scripts/make-icons.mjs",
