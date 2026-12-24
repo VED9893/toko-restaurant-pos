@@ -70,7 +70,8 @@ function renderList(){
   document.getElementById('list').innerHTML=items.map(p=>{
     const q=CART[p.id]?.qty||0;
     const col=p.vegType==='nonveg'?'#dc2626':p.vegType==='egg'?'#d97706':'#16a34a';
-    return '<div class="card"><div><div style="font-weight:700"><span class="veg" style="background:'+col+'"></span>'+p.name+'</div><div style="color:#64748b;font-size:13px">₹'+(p.price/100).toFixed(2)+'</div></div>'
+    const img = p.image ? '<img src="'+p.image+'" style="width:52px;height:52px;object-fit:cover;border-radius:8px;flex-shrink:0" />' : '';
+    return '<div class="card"><div style="display:flex;align-items:center;gap:10px">'+img+'<div><div style="font-weight:700"><span class="veg" style="background:'+col+'"></span>'+p.name+'</div><div style="color:#64748b;font-size:13px">₹'+(p.price/100).toFixed(2)+'</div></div></div>'
       +(q?'<div style="display:flex;align-items:center;gap:8px"><button class="btn" onclick="adj('+p.id+',-1)">-</button><b>'+q+'</b><button class="btn" onclick="adj('+p.id+',1)">+</button></div>'
          :'<button class="btn" onclick="adj('+p.id+',1)">+ Add</button>')+'</div>';
   }).join('');
@@ -131,7 +132,7 @@ export function startQrServer(): Promise<number> {
           if (!tbl) { res.writeHead(404); res.end(JSON.stringify({ error: 'Invalid table QR' })); return }
           const categories = db.prepare('SELECT id,name FROM categories WHERE is_active=1 ORDER BY sort,name').all()
           const products = db
-            .prepare('SELECT id,name,category_id categoryId,price,veg_type vegType,description FROM products WHERE deleted_at IS NULL AND is_active=1 AND is_available=1 ORDER BY sort,name')
+            .prepare('SELECT id,name,category_id categoryId,price,veg_type vegType,description,image FROM products WHERE deleted_at IS NULL AND is_active=1 AND is_available=1 ORDER BY sort,name')
             .all()
           res.writeHead(200, { 'Content-Type': 'application/json' })
           res.end(JSON.stringify({ table: tbl, categories, products }))

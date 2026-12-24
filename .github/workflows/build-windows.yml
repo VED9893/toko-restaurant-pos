@@ -34,19 +34,20 @@ jobs:
       - name: Create ZIP package
         shell: pwsh
         run: |
-          Compress-Archive -Path "dist/TOKO-Restaurant-POS-Setup-1.0.0.exe","README.md" -DestinationPath "dist/TOKO-Restaurant-POS-Windows-Installer.zip" -Force
+          Compress-Archive -Path "dist/TOKO-Restaurant-POS-Setup-1.0.1.exe","README.md" -DestinationPath "dist/TOKO-Restaurant-POS-Windows-Installer.zip" -Force
 
       - name: Publish GitHub Release with Direct Download Links
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: TOKO Restaurant POS v1.0.0 (Windows Installer)
+          tag_name: v1.0.1
+          name: TOKO Restaurant POS v1.0.1 (Windows Installer)
           body: |
-            ## TOKO Restaurant POS v1.0.0 — Windows 10 / 11 Installer
-            - **Direct `.exe` Installer:** Click `TOKO-Restaurant-POS-Setup-1.0.0.exe` below to download and double-click to install on your Desktop.
-            - **ZIP Package:** Click `TOKO-Restaurant-POS-Windows-Installer.zip` below.
+            ## TOKO Restaurant POS v1.0.1 — Windows 10 / 11 Installer
+            - Added **Item Photo Upload** in Add/Edit Product (shows on Menu Master, POS Billing Grid & QR Menu).
+            - Updated **POS Billing Summary** with a soft light-dark slate theme for better readability.
+            - **Direct `.exe` Installer:** Click `TOKO-Restaurant-POS-Setup-1.0.1.exe` below to download and install.
           files: |
-            dist/TOKO-Restaurant-POS-Setup-1.0.0.exe
+            dist/TOKO-Restaurant-POS-Setup-1.0.1.exe
             dist/TOKO-Restaurant-POS-Windows-Installer.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

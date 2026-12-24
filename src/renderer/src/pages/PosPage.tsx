@@ -337,6 +337,13 @@ export function PosPage() {
           <div className="pos-grid" style={{ flex: 1 }}>
             {products.map((p) => (
               <button key={p.id} className={`prod-card ${!p.isAvailable ? 'oos' : ''}`} onClick={() => handleProductClick(p)}>
+                {p.image && (
+                  <img
+                    src={p.image}
+                    alt={p.name}
+                    style={{ width: '100%', height: 74, objectFit: 'cover', borderRadius: 7, marginBottom: 6 }}
+                  />
+                )}
                 <div className="between" style={{ width: '100%', alignItems: 'flex-start' }}>
                   <span className={`veg-dot ${p.vegType}`} />
                   {!!p.isFavorite && <Star size={13} fill="#f97316" color="#f97316" />}
@@ -455,24 +462,24 @@ export function PosPage() {
           </div>
 
           {order?.calc && (
-            <div style={{ padding: '10px 12px', borderTop: '1px solid var(--border)', background: '#f8fafc', fontSize: 12.5 }}>
-              <div className="between"><span>Subtotal</span><b>{fmtMoney(order.calc.gross)}</b></div>
+            <div style={{ padding: '12px 14px', borderTop: '2px solid #334155', background: '#243247', color: '#e2e8f0', fontSize: 12.5, display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <div className="between"><span style={{ color: '#cbd5e1' }}>Subtotal</span><b style={{ color: '#fff' }}>{fmtMoney(order.calc.gross)}</b></div>
               {(order.calc.itemDiscount + order.calc.billDiscount) > 0 && (
-                <div className="between" style={{ color: 'var(--green)' }}><span>Discount</span><b>-{fmtMoney(order.calc.itemDiscount + order.calc.billDiscount)}</b></div>
+                <div className="between" style={{ color: '#4ade80' }}><span>Discount</span><b>-{fmtMoney(order.calc.itemDiscount + order.calc.billDiscount)}</b></div>
               )}
-              {order.calc.serviceCharge > 0 && <div className="between"><span>Service Charge</span><span>{fmtMoney(order.calc.serviceCharge)}</span></div>}
-              {order.calc.packingCharge > 0 && <div className="between"><span>Packing Charge</span><span>{fmtMoney(order.calc.packingCharge)}</span></div>}
-              {order.calc.deliveryCharge > 0 && <div className="between"><span>Delivery Charge</span><span>{fmtMoney(order.calc.deliveryCharge)}</span></div>}
+              {order.calc.serviceCharge > 0 && <div className="between"><span style={{ color: '#cbd5e1' }}>Service Charge</span><span>{fmtMoney(order.calc.serviceCharge)}</span></div>}
+              {order.calc.packingCharge > 0 && <div className="between"><span style={{ color: '#cbd5e1' }}>Packing Charge</span><span>{fmtMoney(order.calc.packingCharge)}</span></div>}
+              {order.calc.deliveryCharge > 0 && <div className="between"><span style={{ color: '#cbd5e1' }}>Delivery Charge</span><span>{fmtMoney(order.calc.deliveryCharge)}</span></div>}
               {order.calc.tax > 0 && (
                 <div className="between">
-                  <span>GST {order.calc.igst > 0 ? '(IGST)' : '(CGST+SGST)'}</span>
+                  <span style={{ color: '#cbd5e1' }}>GST {order.calc.igst > 0 ? '(IGST)' : '(CGST+SGST)'}</span>
                   <span>{fmtMoney(order.calc.tax)}</span>
                 </div>
               )}
-              {order.calc.roundOff !== 0 && <div className="between"><span>Round Off</span><span>{fmtMoney(order.calc.roundOff)}</span></div>}
-              <div className="between" style={{ marginTop: 6, paddingTop: 6, borderTop: '1.5px solid var(--navy)', fontSize: 17, fontWeight: 900, color: 'var(--navy)' }}>
+              {order.calc.roundOff !== 0 && <div className="between"><span style={{ color: '#cbd5e1' }}>Round Off</span><span>{fmtMoney(order.calc.roundOff)}</span></div>}
+              <div className="between" style={{ marginTop: 6, paddingTop: 8, borderTop: '1px solid #475569', fontSize: 17.5, fontWeight: 900, color: '#ffffff' }}>
                 <span>GRAND TOTAL</span>
-                <span style={{ color: 'var(--orange)' }}>{fmtMoney(order.calc.grandTotal)}</span>
+                <span style={{ color: '#fb923c' }}>{fmtMoney(order.calc.grandTotal)}</span>
               </div>
             </div>
           )}

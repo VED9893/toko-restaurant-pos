@@ -1,7 +1,7 @@
 {
   "name": "toko-restaurant-pos",
   "productName": "TOKO Restaurant POS",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "TOKO Restaurant POS – offline-first restaurant POS & management software for Windows",
   "author": "TOKO <support@toko.local>",
   "main": "./out/main/index.js",

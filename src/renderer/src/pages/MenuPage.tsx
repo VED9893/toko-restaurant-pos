@@ -1,9 +1,34 @@
 import React, { useEffect, useState } from 'react'
-import { Plus, Upload, Download, FileText, Trash2, Edit3, Star } from 'lucide-react'
+import { Plus, Upload, Download, FileText, Trash2, Edit3, Star, ImagePlus, X } from 'lucide-react'
 import { rpcCall } from '../lib/rpc'
 import { fmtMoney, toPaise, toRupees } from '@shared/money'
 import { useAppStore } from '../store/app'
 import { Modal } from '../components/Modal'
+
+function compressImageFile(file: File, maxDim = 360): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onerror = () => reject(new Error('Could not read image file'))
+    reader.onload = () => {
+      const img = new Image()
+      img.onerror = () => reject(new Error('Invalid image file'))
+      img.onload = () => {
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height))
+        const w = Math.max(1, Math.round(img.width * scale))
+        const h = Math.max(1, Math.round(img.height * scale))
+        const canvas = document.createElement('canvas')
+        canvas.width = w
+        canvas.height = h
+        const ctx = canvas.getContext('2d')
+        if (!ctx) { resolve(String(reader.result)); return }
+        ctx.drawImage(img, 0, 0, w, h)
+        resolve(canvas.toDataURL('image/jpeg', 0.82))
+      }
+      img.src = String(reader.result)
+    }
+    reader.readAsDataURL(file)
+  })
+}
 
 export function MenuPage() {
   const [tab, setTab] = useState<'products' | 'categories' | 'addons'>('products')
@@ -34,7 +59,7 @@ export function MenuPage() {
   function openNewProduct() {
     setProdModal({
       code: `ITEM${data.total + 1}`, barcode: '', name: '', categoryId: cats[0]?.id || '', kitchenDeptId: '',
-      priceStr: '', purchaseStr: '', gstRate: 5, hsn: '996331', vegType: 'veg', isAvailable: true, isActive: true,
+      image: '', priceStr: '', purchaseStr: '', gstRate: 5, hsn: '996331', vegType: 'veg', isAvailable: true, isActive: true,
       isFavorite: false, variants: [], addonGroupIds: []
     })
   }
@@ -42,6 +67,7 @@ export function MenuPage() {
   function openEditProduct(p: any) {
     setProdModal({
       ...p,
+      image: p.image || '',
       priceStr: String(toRupees(p.price)),
       purchaseStr: String(toRupees(p.purchasePrice)),
       variants: (p.variants || []).map((v: any) => ({ ...v, priceStr: String(toRupees(v.price)) })),
@@ -57,6 +83,7 @@ export function MenuPage() {
       name: prodModal.name,
       categoryId: Number(prodModal.categoryId) || null,
       kitchenDeptId: Number(prodModal.kitchenDeptId) || null,
+      image: prodModal.image || undefined,
       price: toPaise(prodModal.priceStr),
       purchasePrice: toPaise(prodModal.purchaseStr),
       gstRate: Number(prodModal.gstRate || 0),
@@ -128,12 +155,23 @@ export function MenuPage() {
                     <td><input type="checkbox" checked={selected.includes(p.id)} onChange={(e) => setSelected(e.target.checked ? [...selected, p.id] : selected.filter((x) => x !== p.id))} /></td>
                     <td><b>{p.code}</b>{p.barcode ? <div style={{ fontSize: 11, color: 'var(--muted)' }}>{p.barcode}</div> : null}</td>
                     <td>
-                      <div className="row" style={{ gap: 6 }}>
-                        <span className={`veg-dot ${p.vegType}`} />
-                        <b>{p.name}</b>
-                        {!!p.isFavorite && <Star size={12} fill="#f97316" color="#f97316" />}
+                      <div className="row" style={{ gap: 8 }}>
+                        {p.image ? (
+                          <img src={p.image} alt={p.name} style={{ width: 38, height: 38, objectFit: 'cover', borderRadius: 7, border: '1px solid var(--border)', flexShrink: 0 }} />
+                        ) : (
+                          <div style={{ width: 38, height: 38, borderRadius: 7, background: '#f1f5f9', border: '1px dashed #cbd5e1', display: 'grid', placeItems: 'center', color: '#94a3b8', flexShrink: 0 }}>
+                            <ImagePlus size={15} />
+                          </div>
+                        )}
+                        <div>
+                          <div className="row" style={{ gap: 6 }}>
+                            <span className={`veg-dot ${p.vegType}`} />
+                            <b>{p.name}</b>
+                            {!!p.isFavorite && <Star size={12} fill="#f97316" color="#f97316" />}
+                          </div>
+                          {p.variants?.length > 0 && <div style={{ fontSize: 11, color: 'var(--muted)' }}>Variants: {p.variants.map((v: any) => `${v.name} ${fmtMoney(v.price)}`).join(', ')}</div>}
+                        </div>
                       </div>
-                      {p.variants?.length > 0 && <div style={{ fontSize: 11, color: 'var(--muted)' }}>Variants: {p.variants.map((v: any) => `${v.name} ${fmtMoney(v.price)}`).join(', ')}</div>}
                     </td>
                     <td>{p.categoryName || '-'}</td>
                     <td>{p.kitchenDeptName || '-'}</td>
@@ -198,6 +236,46 @@ export function MenuPage() {
         <Modal title={prodModal.id ? 'Edit Product' : 'Add Product'} wide onClose={() => setProdModal(null)}
           footer={<><button className="btn" onClick={() => setProdModal(null)}>Cancel</button><button className="btn btn-primary" onClick={saveProduct}>Save Product</button></>}
         >
+          <div className="row" style={{ gap: 14, padding: 10, background: '#f8fafc', border: '1px solid var(--border)', borderRadius: 10 }}>
+            {prodModal.image ? (
+              <img src={prodModal.image} alt="Product preview" style={{ width: 76, height: 76, objectFit: 'cover', borderRadius: 9, border: '1.5px solid var(--orange)' }} />
+            ) : (
+              <div style={{ width: 76, height: 76, borderRadius: 9, background: '#fff', border: '1.5px dashed #cbd5e1', display: 'grid', placeItems: 'center', color: '#94a3b8' }}>
+                <ImagePlus size={26} />
+              </div>
+            )}
+            <div className="col" style={{ gap: 6, flex: 1 }}>
+              <div style={{ fontWeight: 700, fontSize: 13.5 }}>Item Photo (Dish Image)</div>
+              <div style={{ fontSize: 12, color: 'var(--muted)' }}>Upload JPG / PNG / WebP photo — automatically resized for fast POS & QR menu display.</div>
+              <div className="row">
+                <label className="btn btn-sm btn-primary" style={{ cursor: 'pointer' }}>
+                  <Upload size={13} /> {prodModal.image ? 'Change Photo' : 'Upload Photo'}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    style={{ display: 'none' }}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0]
+                      if (!file) return
+                      try {
+                        const dataUrl = await compressImageFile(file)
+                        setProdModal((m: any) => ({ ...m, image: dataUrl }))
+                        toast('Photo attached', 'ok')
+                      } catch (err) {
+                        toast((err as Error).message, 'err')
+                      }
+                      e.target.value = ''
+                    }}
+                  />
+                </label>
+                {prodModal.image && (
+                  <button type="button" className="btn btn-sm btn-danger" onClick={() => setProdModal({ ...prodModal, image: '' })}>
+                    <X size={13} /> Remove Photo
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
           <div className="grid grid-3">
             <div><label className="label">Code *</label><input className="input" value={prodModal.code} onChange={(e) => setProdModal({ ...prodModal, code: e.target.value })} /></div>
             <div><label className="label">Barcode</label><input className="input" value={prodModal.barcode || ''} onChange={(e) => setProdModal({ ...prodModal, barcode: e.target.value })} /></div>
