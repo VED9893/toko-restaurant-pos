@@ -612,47 +612,64 @@ export function PosPage() {
         </div>
       </div>
 
-      {/* ───────── BOTTOM ACTION BAR (All 8 Required Buttons) ───────── */}
-      <div style={{ background: 'var(--navy)', padding: '8px 12px', display: 'grid', gridTemplateColumns: 'repeat(8, minmax(0,1fr))', gap: 8 }}>
+      {/* ───────── BOTTOM ACTION BAR (Cancel First / All Clear, Print Bill Large & Last) ───────── */}
+      <div style={{ background: 'var(--navy)', padding: '8px 12px', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr 1fr 1fr 1fr 2fr', gap: 8, alignItems: 'stretch' }}>
+        <button
+          className="btn btn-danger"
+          disabled={!order && !search}
+          onClick={async () => {
+            if (order) {
+              await rpcCall('orders.cancel', { orderId: order.id, reason: 'Cancelled from POS' })
+            }
+            setSearch('')
+            setBillDiscModal(false)
+            setPayModal(false)
+            setSplitModal(false)
+            setItemEdit(null)
+            openPosOrder(null)
+            setOrder(null)
+            loadSideData()
+            toast('Order cancelled — All cleared!', 'ok')
+          }}
+        >
+          <XCircle size={15} /> Cancel Order
+        </button>
         <button className="btn btn-navy" style={{ borderColor: '#334155' }} disabled={!order} onClick={() => toast('Order saved in database', 'ok')}>
           <Save size={15} /> Save Order
         </button>
         <button className="btn btn-navy" style={{ borderColor: '#334155' }} disabled={!order} onClick={async () => { const u = await rpcCall('orders.hold', { orderId: order.id, hold: order.status !== 'held' }); setOrder(u); toast(order.status === 'held' ? 'Order resumed' : 'Bill put on hold', 'ok') }}>
           <PauseCircle size={15} /> {order?.status === 'held' ? 'Resume' : 'Hold Bill'}
         </button>
-        <button className="btn btn-primary" disabled={!order || pendingKotCount === 0} onClick={() => handleSendKot(false)}>
+        <button className="btn btn-navy" style={{ borderColor: '#334155' }} disabled={!order || pendingKotCount === 0} onClick={() => handleSendKot(false)}>
           <Send size={15} /> Send KOT {pendingKotCount > 0 ? `(${pendingKotCount})` : ''}
         </button>
-        <button className="btn btn-primary" disabled={!order || (pendingKotCount === 0 && !order.kots?.length)} onClick={async () => {
+        <button className="btn btn-navy" style={{ borderColor: '#334155' }} disabled={!order || (pendingKotCount === 0 && !order.kots?.length)} onClick={async () => {
           if (pendingKotCount > 0) await handleSendKot(true)
           else if (order.kots?.[0]) { await rpcCall('kot.reprint', { kotId: order.kots[0].id }); toast('KOT reprinted', 'ok') }
         }}>
           <Printer size={15} /> Print KOT
         </button>
-        <button className="btn" disabled={!order || !activeCartItems.length} onClick={async () => {
-          if (order.invoices?.[0]) {
-            const pr = await rpcCall<any>('billing.printInvoice', { invoiceId: order.invoices[0].id })
-            if (pr?.html) setBillPreview({ invoiceId: order.invoices[0].id, invoiceNo: order.invoices[0].invoice_no, html: pr.html })
-            toast('Bill ready to print', 'ok')
-          } else {
-            openPayment()
-          }
-        }}>
-          <Printer size={15} /> Print Bill
+        <button className="btn" disabled={!order || !activeCartItems.length} onClick={() => { setSplitAmounts(['', '']); setSplitPickedIds([]); setSplitModal(true) }}>
+          <Scissors size={15} /> Split Bill
         </button>
         <button className="btn btn-green" disabled={!order || !activeCartItems.length} onClick={openPayment}>
           <CreditCard size={15} /> Payment
         </button>
-        <button className="btn" disabled={!order || !activeCartItems.length} onClick={() => { setSplitAmounts(['', '']); setSplitPickedIds([]); setSplitModal(true) }}>
-          <Scissors size={15} /> Split Bill
-        </button>
-        <button className="btn btn-danger" disabled={!order} onClick={async () => {
-          if (!confirm('Cancel this order?')) return
-          await rpcCall('orders.cancel', { orderId: order.id, reason: 'Cancelled from POS' })
-          toast('Order cancelled', 'ok')
-          openPosOrder(null); setOrder(null); loadSideData()
-        }}>
-          <XCircle size={15} /> Cancel Order
+        <button
+          className="btn btn-primary btn-lg"
+          style={{ fontSize: 16, fontWeight: 900, letterSpacing: '.3px', minHeight: 46 }}
+          disabled={!order || !activeCartItems.length}
+          onClick={async () => {
+            if (order.invoices?.[0]) {
+              const pr = await rpcCall<any>('billing.printInvoice', { invoiceId: order.invoices[0].id })
+              if (pr?.html) setBillPreview({ invoiceId: order.invoices[0].id, invoiceNo: order.invoices[0].invoice_no, html: pr.html })
+              toast('Bill ready to print', 'ok')
+            } else {
+              openPayment()
+            }
+          }}
+        >
+          <Printer size={19} /> PRINT BILL
         </button>
       </div>
 

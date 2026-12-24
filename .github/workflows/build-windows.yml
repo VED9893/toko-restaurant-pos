@@ -34,19 +34,20 @@ jobs:
       - name: Create ZIP package
         shell: pwsh
         run: |
-          Compress-Archive -Path "dist/TOKO-Restaurant-POS-Setup-1.0.2.exe","README.md" -DestinationPath "dist/TOKO-Restaurant-POS-Windows-Installer.zip" -Force
+          Compress-Archive -Path "dist/TOKO-Restaurant-POS-Setup-1.0.3.exe","README.md" -DestinationPath "dist/TOKO-Restaurant-POS-Windows-Installer.zip" -Force
 
       - name: Publish GitHub Release with Direct Download Links
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.2
-          name: TOKO Restaurant POS v1.0.2 (Windows Installer)
+          tag_name: v1.0.3
+          name: TOKO Restaurant POS v1.0.3 (Windows Installer)
           body: |
-            ## TOKO Restaurant POS v1.0.2 — Windows 10 / 11 Installer
-            - Added compact **Grid / List** + **1x / 2x / 3x / 4x** product layout switcher in the POS Billing top bar.
-            - Includes Item Photo Upload, Auto Bill Print Preview, 10 Bill Formats, Color Theme Customizer, Table System ON/OFF, Form Fields Customizer, USB/Bluetooth/Wi-Fi/LAN Printers, and Animated Login.
+            ## TOKO Restaurant POS v1.0.3 — Windows 10 / 11 Installer
+            - **Cancel Order** moved first (far left) with instant All Clear.
+            - **PRINT BILL** button moved last (far right) and enlarged (2x wide) for fast touchscreen billing.
+            - Includes Grid/List + 1x-4x POS view, full-width left products when Table System is OFF, Item Photo Upload, Auto Bill Print Preview, 10 Bill Formats, Color Theme Customizer, Form Fields Customizer, USB/Bluetooth/Wi-Fi/LAN Printers, and Animated Login.
           files: |
-            dist/TOKO-Restaurant-POS-Setup-1.0.2.exe
+            dist/TOKO-Restaurant-POS-Setup-1.0.3.exe
             dist/TOKO-Restaurant-POS-Windows-Installer.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
