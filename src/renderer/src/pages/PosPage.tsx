@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import {
   Search, Star, Plus, Minus, Trash2, Printer, Send, PauseCircle, CreditCard,
-  Scissors, XCircle, Save, Percent, MessageSquare, Users, ArrowRightLeft
+  Scissors, XCircle, Save, Percent, MessageSquare, Users, ArrowRightLeft, LayoutGrid, List
 } from 'lucide-react'
 import { rpcCall } from '../lib/rpc'
 import { fmtMoney, toPaise, toRupees } from '@shared/money'
@@ -30,6 +30,11 @@ export function PosPage() {
   const [favOnly, setFavOnly] = useState(false)
   const [search, setSearch] = useState('')
   const [products, setProducts] = useState<any[]>([])
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>(() => (localStorage.getItem('toko_pos_view') === 'list' ? 'list' : 'grid'))
+  const [gridCols, setGridCols] = useState<1 | 2 | 3 | 4>(() => {
+    const n = Number(localStorage.getItem('toko_pos_cols'))
+    return n === 1 || n === 2 || n === 3 || n === 4 ? n : 4
+  })
 
   // Right panel
   const [order, setOrder] = useState<any>(null)
@@ -233,83 +238,108 @@ export function PosPage() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
-      <div className="pos-layout">
-        {/* ───────── LEFT PANEL: Mode + Floors + Tables / Active Orders ───────── */}
-        <div className="pos-left">
-          <div style={{ padding: 8, borderBottom: '1px solid var(--border)', display: 'grid', gridTemplateColumns: tableSystemEnabled ? '1fr 1fr 1fr' : '1fr 1fr', gap: 4 }}>
-            {(tableSystemEnabled ? ORDER_TYPES : (['takeaway', 'delivery'] as const)).map((t) => (
-              <button
-                key={t}
-                className={`btn btn-sm ${orderType === t ? 'btn-primary' : ''}`}
-                style={{ padding: '4px 6px', fontSize: 11.5 }}
-                onClick={async () => {
-                  setOrderType(t)
-                  if (t !== 'dine_in') {
-                    const o = await rpcCall<any>('orders.create', { orderType: t })
-                    openPosOrder(o.id)
-                    setOrder(o)
-                  }
-                }}
-              >
-                {!tableSystemEnabled && t === 'takeaway' ? 'Counter Bill' : ORDER_TYPE_LABELS[t]}
-              </button>
-            ))}
-          </div>
-
-          {tableSystemEnabled && orderType === 'dine_in' ? (
-            <>
-              <div style={{ padding: 8, borderBottom: '1px solid var(--border)', display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-                <button className={`btn btn-sm ${floorId === 0 ? 'btn-navy' : ''}`} onClick={() => setFloorId(0)}>All</button>
-                {floors.map((f) => (
-                  <button key={f.id} className={`btn btn-sm ${floorId === f.id ? 'btn-navy' : ''}`} onClick={() => setFloorId(f.id)}>
-                    {f.name}
-                  </button>
-                ))}
-              </div>
-              <div style={{ flex: 1, overflowY: 'auto', padding: 8, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, alignContent: 'start' }}>
-                {visibleTables.map((t) => {
-                  const sel = order?.table_id === t.id
-                  const bg = sel ? '#f97316' : t.status === 'occupied' ? '#ffedd5' : t.status === 'reserved' ? '#dbeafe' : '#f0fdf4'
-                  const col = sel ? '#fff' : '#0f172a'
-                  return (
-                    <button
-                      key={t.id}
-                      onClick={() => selectTable(t)}
-                      style={{
-                        background: bg, color: col, border: `1.5px solid ${sel ? '#ea580c' : t.status === 'occupied' ? '#f97316' : '#cbd5e1'}`,
-                        borderRadius: 9, padding: '8px 6px', cursor: 'pointer', textAlign: 'left'
-                      }}
-                    >
-                      <div style={{ fontWeight: 800, fontSize: 14 }}>{t.number}</div>
-                      <div style={{ fontSize: 10.5, opacity: 0.85 }}>{t.status === 'occupied' ? fmtMoney(t.runningSubtotal) : `${t.capacity} seats`}</div>
-                    </button>
-                  )
-                })}
-              </div>
-            </>
-          ) : (
-            <div style={{ flex: 1, overflowY: 'auto', padding: 8 }} className="col">
-              <button className="btn btn-primary btn-sm" onClick={async () => { const o = await rpcCall<any>('orders.create', { orderType }); openPosOrder(o.id); setOrder(o) }}>
-                <Plus size={14} /> New {ORDER_TYPE_LABELS[orderType]}
-              </button>
-              {activeOrders.filter((o) => o.orderType === orderType).map((o) => (
+      <div className="pos-layout" style={!tableSystemEnabled ? { gridTemplateColumns: '1fr 390px' } : undefined}>
+        {/* ───────── LEFT PANEL: Mode + Floors + Tables / Active Orders (hidden when Table System OFF) ───────── */}
+        {tableSystemEnabled && (
+          <div className="pos-left">
+            <div style={{ padding: 8, borderBottom: '1px solid var(--border)', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 4 }}>
+              {ORDER_TYPES.map((t) => (
                 <button
-                  key={o.id}
-                  className={`btn btn-sm ${order?.id === o.id ? 'btn-navy' : ''}`}
-                  style={{ justifyContent: 'space-between' }}
-                  onClick={() => openPosOrder(o.id)}
+                  key={t}
+                  className={`btn btn-sm ${orderType === t ? 'btn-primary' : ''}`}
+                  style={{ padding: '4px 6px', fontSize: 11.5 }}
+                  onClick={async () => {
+                    setOrderType(t)
+                    if (t !== 'dine_in') {
+                      const o = await rpcCall<any>('orders.create', { orderType: t })
+                      openPosOrder(o.id)
+                      setOrder(o)
+                    }
+                  }}
                 >
-                  <span>{o.orderNo}</span>
-                  <span>{fmtMoney(o.subtotal)}</span>
+                  {ORDER_TYPE_LABELS[t]}
                 </button>
               ))}
             </div>
-          )}
-        </div>
+
+            {orderType === 'dine_in' ? (
+              <>
+                <div style={{ padding: 8, borderBottom: '1px solid var(--border)', display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                  <button className={`btn btn-sm ${floorId === 0 ? 'btn-navy' : ''}`} onClick={() => setFloorId(0)}>All</button>
+                  {floors.map((f) => (
+                    <button key={f.id} className={`btn btn-sm ${floorId === f.id ? 'btn-navy' : ''}`} onClick={() => setFloorId(f.id)}>
+                      {f.name}
+                    </button>
+                  ))}
+                </div>
+                <div style={{ flex: 1, overflowY: 'auto', padding: 8, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, alignContent: 'start' }}>
+                  {visibleTables.map((t) => {
+                    const sel = order?.table_id === t.id
+                    const bg = sel ? '#f97316' : t.status === 'occupied' ? '#ffedd5' : t.status === 'reserved' ? '#dbeafe' : '#f0fdf4'
+                    const col = sel ? '#fff' : '#0f172a'
+                    return (
+                      <button
+                        key={t.id}
+                        onClick={() => selectTable(t)}
+                        style={{
+                          background: bg, color: col, border: `1.5px solid ${sel ? '#ea580c' : t.status === 'occupied' ? '#f97316' : '#cbd5e1'}`,
+                          borderRadius: 9, padding: '8px 6px', cursor: 'pointer', textAlign: 'left'
+                        }}
+                      >
+                        <div style={{ fontWeight: 800, fontSize: 14 }}>{t.number}</div>
+                        <div style={{ fontSize: 10.5, opacity: 0.85 }}>{t.status === 'occupied' ? fmtMoney(t.runningSubtotal) : `${t.capacity} seats`}</div>
+                      </button>
+                    )
+                  })}
+                </div>
+              </>
+            ) : (
+              <div style={{ flex: 1, overflowY: 'auto', padding: 8 }} className="col">
+                <button className="btn btn-primary btn-sm" onClick={async () => { const o = await rpcCall<any>('orders.create', { orderType }); openPosOrder(o.id); setOrder(o) }}>
+                  <Plus size={14} /> New {ORDER_TYPE_LABELS[orderType]}
+                </button>
+                {activeOrders.filter((o) => o.orderType === orderType).map((o) => (
+                  <button
+                    key={o.id}
+                    className={`btn btn-sm ${order?.id === o.id ? 'btn-navy' : ''}`}
+                    style={{ justifyContent: 'space-between' }}
+                    onClick={() => openPosOrder(o.id)}
+                  >
+                    <span>{o.orderNo}</span>
+                    <span>{fmtMoney(o.subtotal)}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* ───────── CENTER PANEL: Search, Filters, Categories, Product Grid ───────── */}
         <div className="pos-center">
           <div className="row">
+            {!tableSystemEnabled && (
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 2, background: '#fff', border: '1px solid var(--border)', borderRadius: 7, padding: 2, flexShrink: 0 }}>
+                {(['takeaway', 'delivery'] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={async () => {
+                      setOrderType(t)
+                      const o = await rpcCall<any>('orders.create', { orderType: t })
+                      openPosOrder(o.id)
+                      setOrder(o)
+                    }}
+                    style={{
+                      border: 0, borderRadius: 5, padding: '4px 7px', fontSize: 11, fontWeight: 700, cursor: 'pointer',
+                      background: orderType === t ? 'var(--orange)' : 'transparent',
+                      color: orderType === t ? '#fff' : 'var(--muted)'
+                    }}
+                  >
+                    {t === 'takeaway' ? 'Counter' : 'Delivery'}
+                  </button>
+                ))}
+              </div>
+            )}
             <div style={{ position: 'relative', flex: 1 }}>
               <Search size={15} style={{ position: 'absolute', left: 10, top: 11, color: 'var(--muted)' }} />
               <input
@@ -339,6 +369,39 @@ export function PosPage() {
               </>
             )}
             {sf.favFilter !== false && <button className={`btn btn-sm ${favOnly ? 'btn-primary' : ''}`} onClick={() => setFavOnly(!favOnly)}><Star size={14} /> Fav</button>}
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 2, background: '#fff', border: '1px solid var(--border)', borderRadius: 7, padding: 2 }}>
+              <button
+                type="button"
+                title="Grid View"
+                onClick={() => { setViewMode('grid'); localStorage.setItem('toko_pos_view', 'grid') }}
+                style={{ border: 0, borderRadius: 5, padding: '3px 5px', cursor: 'pointer', display: 'grid', placeItems: 'center', background: viewMode === 'grid' ? 'var(--navy)' : 'transparent', color: viewMode === 'grid' ? '#fff' : 'var(--muted)' }}
+              >
+                <LayoutGrid size={13} />
+              </button>
+              <button
+                type="button"
+                title="List View"
+                onClick={() => { setViewMode('list'); localStorage.setItem('toko_pos_view', 'list') }}
+                style={{ border: 0, borderRadius: 5, padding: '3px 5px', cursor: 'pointer', display: 'grid', placeItems: 'center', background: viewMode === 'list' ? 'var(--navy)' : 'transparent', color: viewMode === 'list' ? '#fff' : 'var(--muted)' }}
+              >
+                <List size={13} />
+              </button>
+              <span style={{ width: 1, height: 14, background: 'var(--border)', margin: '0 2px' }} />
+              {([1, 2, 3, 4] as const).map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => { setGridCols(n); localStorage.setItem('toko_pos_cols', String(n)) }}
+                  style={{
+                    border: 0, borderRadius: 5, padding: '2px 5px', fontSize: 11, fontWeight: 700, cursor: 'pointer',
+                    background: gridCols === n ? 'var(--orange)' : 'transparent',
+                    color: gridCols === n ? '#fff' : 'var(--muted)'
+                  }}
+                >
+                  {n}x
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="row" style={{ overflowX: 'auto', paddingBottom: 4, flexShrink: 0 }}>
@@ -350,27 +413,68 @@ export function PosPage() {
             ))}
           </div>
 
-          <div className="pos-grid" style={{ flex: 1 }}>
-            {products.map((p) => (
-              <button key={p.id} className={`prod-card ${!p.isAvailable ? 'oos' : ''}`} onClick={() => handleProductClick(p)}>
-                {p.image && (
-                  <img
-                    src={p.image}
-                    alt={p.name}
-                    style={{ width: '100%', height: 74, objectFit: 'cover', borderRadius: 7, marginBottom: 6 }}
-                  />
-                )}
-                <div className="between" style={{ width: '100%', alignItems: 'flex-start' }}>
+          <div
+            className="pos-grid"
+            style={{
+              flex: 1,
+              gridTemplateColumns: `repeat(${gridCols}, minmax(0, 1fr))`,
+              gap: viewMode === 'list' ? 6 : 8
+            }}
+          >
+            {products.map((p) =>
+              viewMode === 'list' ? (
+                <button
+                  key={p.id}
+                  className={`prod-card ${!p.isAvailable ? 'oos' : ''}`}
+                  style={{ flexDirection: 'row', alignItems: 'center', minHeight: 50, padding: '7px 10px', gap: 10 }}
+                  onClick={() => handleProductClick(p)}
+                >
+                  {p.image && (
+                    <img
+                      src={p.image}
+                      alt={p.name}
+                      style={{ width: 38, height: 38, objectFit: 'cover', borderRadius: 6, flexShrink: 0 }}
+                    />
+                  )}
                   <span className={`veg-dot ${p.vegType}`} />
-                  {!!p.isFavorite && <Star size={13} fill="#f97316" color="#f97316" />}
-                </div>
-                <div style={{ fontWeight: 700, fontSize: 13, lineHeight: 1.25, margin: '6px 0', color: 'var(--navy)' }}>{p.name}</div>
-                <div className="between" style={{ width: '100%' }}>
-                  <span style={{ fontWeight: 800, color: 'var(--orange)', fontSize: 13.5 }}>{fmtMoney(p.price)}</span>
-                  {p.variants?.length > 0 && <span style={{ fontSize: 10, color: 'var(--muted)' }}>{p.variants.length} sizes</span>}
-                </div>
-              </button>
-            ))}
+                  <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
+                    <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--navy)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {p.name}
+                    </div>
+                    {p.variants?.length > 0 && <div style={{ fontSize: 10.5, color: 'var(--muted)' }}>{p.variants.length} sizes</div>}
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                    {!!p.isFavorite && <Star size={12} fill="#f97316" color="#f97316" />}
+                    <span style={{ fontWeight: 800, color: 'var(--orange)', fontSize: 13.5 }}>{fmtMoney(p.price)}</span>
+                  </div>
+                </button>
+              ) : (
+                <button key={p.id} className={`prod-card ${!p.isAvailable ? 'oos' : ''}`} onClick={() => handleProductClick(p)}>
+                  {p.image && (
+                    <img
+                      src={p.image}
+                      alt={p.name}
+                      style={{
+                        width: '100%',
+                        height: gridCols === 1 ? 120 : gridCols === 2 ? 96 : gridCols === 3 ? 80 : 66,
+                        objectFit: 'cover',
+                        borderRadius: 7,
+                        marginBottom: 6
+                      }}
+                    />
+                  )}
+                  <div className="between" style={{ width: '100%', alignItems: 'flex-start' }}>
+                    <span className={`veg-dot ${p.vegType}`} />
+                    {!!p.isFavorite && <Star size={13} fill="#f97316" color="#f97316" />}
+                  </div>
+                  <div style={{ fontWeight: 700, fontSize: gridCols === 1 ? 15 : 13, lineHeight: 1.25, margin: '6px 0', color: 'var(--navy)' }}>{p.name}</div>
+                  <div className="between" style={{ width: '100%' }}>
+                    <span style={{ fontWeight: 800, color: 'var(--orange)', fontSize: gridCols === 1 ? 15 : 13.5 }}>{fmtMoney(p.price)}</span>
+                    {p.variants?.length > 0 && <span style={{ fontSize: 10, color: 'var(--muted)' }}>{p.variants.length} sizes</span>}
+                  </div>
+                </button>
+              )
+            )}
             {products.length === 0 && (
               <div style={{ gridColumn: '1/-1', textAlign: 'center', padding: 40, color: 'var(--muted)' }}>
                 No products found. Add dishes in <b>Menu Master</b>.
