@@ -45,6 +45,7 @@ export function App() {
   const [boot, setBoot] = useState<{ ready: boolean; setupComplete: boolean; restaurantName: string }>({
     ready: false, setupComplete: false, restaurantName: 'TOKO Restaurant POS'
   })
+  const [tableSystemEnabled, setTableSystemEnabled] = useState(true)
   const session = useAppStore((s) => s.session)
   const setSession = useAppStore((s) => s.setSession)
   const page = useAppStore((s) => s.page)
@@ -52,6 +53,28 @@ export function App() {
   const compactNav = useAppStore((s) => s.compactNav)
   const toggleNav = useAppStore((s) => s.toggleNav)
   const toasts = useAppStore((s) => s.toasts)
+
+  function applyTheme(t: any) {
+    if (!t) return
+    const root = document.documentElement.style
+    if (t.primary) { root.setProperty('--orange', t.primary); root.setProperty('--orange-hover', t.primary) }
+    if (t.sidebar) root.setProperty('--navy', t.sidebar)
+    if (t.summaryBg) root.setProperty('--summary-bg', t.summaryBg)
+    if (t.pageBg) root.setProperty('--bg', t.pageBg)
+  }
+
+  async function loadPosMode() {
+    try {
+      const [p, th] = await Promise.all([
+        rpcCall<any>('settings.get', { key: 'pos' }),
+        rpcCall<any>('settings.get', { key: 'theme' })
+      ])
+      const on = p?.tableSystemEnabled !== false
+      setTableSystemEnabled(on)
+      if (!on && useAppStore.getState().page === 'tables') setPage('pos')
+      applyTheme(th)
+    } catch { /* ignore before login */ }
+  }
 
   async function checkBoot() {
     const st = await rpcCall<any>('setup.status')
@@ -69,6 +92,9 @@ export function App() {
 
   useEffect(() => {
     checkBoot()
+    const off = window.toko.onEvent((e) => {
+      if (e.type === 'settings.changed') loadPosMode()
+    })
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'F1') { e.preventDefault(); setPage('pos') }
       else if (e.key === 'F2') { e.preventDefault(); setPage('tables') }
@@ -76,15 +102,19 @@ export function App() {
       else if (e.key === 'F11') { e.preventDefault(); window.toko.window.toggleFullscreen() }
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    return () => { off(); window.removeEventListener('keydown', onKey) }
   }, [])
+
+  useEffect(() => {
+    if (session) loadPosMode()
+  }, [session])
 
   if (!boot.ready) return <div style={{ height: '100vh', display: 'grid', placeItems: 'center', background: '#0f172a', color: '#fff', fontSize: 18, fontWeight: 700 }}>Starting TOKO Restaurant POS...</div>
   if (!boot.setupComplete) return <><SetupWizard onDone={checkBoot} /><ToastLayer toasts={toasts} /></>
   if (!session) return <><LoginScreen restaurantName={boot.restaurantName} /><ToastLayer toasts={toasts} /></>
 
   const perms = new Set(session.user.permissions)
-  const visibleNav = NAV_ITEMS.filter((n) => !n.perm || perms.has(n.perm as any))
+  const visibleNav = NAV_ITEMS.filter((n) => (!n.perm || perms.has(n.perm as any)) && (tableSystemEnabled || n.id !== 'tables'))
 
   return (
     <div className="app-shell">

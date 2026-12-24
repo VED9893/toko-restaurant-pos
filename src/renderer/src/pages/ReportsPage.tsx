@@ -70,7 +70,16 @@ export function ReportsPage() {
           <div><label className="label">From</label><input className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
           <div><label className="label">To</label><input className="input" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
         </div>
-        <div className="row">
+        <div className="row-wrap">
+          <button
+            className="btn btn-sm btn-green"
+            onClick={async () => {
+              const res = await rpcCall<any>('reports.exportFullWorkbook', { from, to })
+              if (res?.path) toast(`Complete multi-sheet report saved to ${res.path}`, 'ok')
+            }}
+          >
+            <Download size={14} /> Download Full Report (All Sheets)
+          </button>
           <button className="btn btn-sm btn-navy" onClick={() => doExport('excel')}><Download size={14} /> Export Excel</button>
           <button className="btn btn-sm btn-primary" onClick={() => doExport('pdf')}><FileText size={14} /> Export PDF</button>
         </div>

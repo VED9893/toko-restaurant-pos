@@ -34,12 +34,14 @@ export function SetupWizard({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #7c2d12 100%)', display: 'grid', placeItems: 'center', padding: 20 }}>
-      <form className="card" style={{ width: '100%', maxWidth: 560, padding: 26 }} onSubmit={submit}>
+    <div className="auth-bg">
+      <div className="auth-orb o1" />
+      <div className="auth-orb o2" />
+      <form className="auth-card" style={{ maxWidth: 580 }} onSubmit={submit}>
         <div className="row" style={{ marginBottom: 16 }}>
-          <img src="./logo.png" alt="TOKO" className="brand-logo" style={{ width: 48, height: 48, objectFit: 'cover' }} />
+          <img src="./logo.png" alt="TOKO" className="brand-logo auth-logo-anim" style={{ width: 52, height: 52, objectFit: 'cover' }} />
           <div>
-            <div style={{ fontSize: 22, fontWeight: 900, color: 'var(--navy)' }}>TOKO Restaurant POS</div>
+            <div style={{ fontSize: 23, fontWeight: 900, color: 'var(--navy)' }}>TOKO Restaurant POS</div>
             <div style={{ fontSize: 13, color: 'var(--muted)' }}>First-time Restaurant & Admin Setup (100% Offline)</div>
           </div>
         </div>
@@ -60,7 +62,7 @@ export function SetupWizard({ onDone }: { onDone: () => void }) {
           <div><label className="label">Password (min 6 chars) *</label><input className="input" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
           <div><label className="label">Quick Login PIN (4-6 digits)</label><input className="input" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="1234" /></div>
         </div>
-        <button className="btn btn-primary btn-lg" style={{ width: '100%', marginTop: 18 }} disabled={busy}>
+        <button className="btn btn-primary btn-lg" style={{ width: '100%', marginTop: 18, borderRadius: 12 }} disabled={busy}>
           <UtensilsCrossed size={18} /> {busy ? 'Setting up...' : 'Complete Setup & Launch TOKO POS'}
         </button>
       </form>
@@ -113,13 +115,15 @@ export function LoginScreen({ restaurantName }: { restaurantName: string }) {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #7c2d12 100%)', display: 'grid', placeItems: 'center', padding: 20 }}>
-      <div className="card" style={{ width: '100%', maxWidth: 400, padding: 24 }}>
-        <div className="row" style={{ marginBottom: 14 }}>
-          <img src="./logo.png" alt="TOKO" className="brand-logo" style={{ width: 46, height: 46, objectFit: 'cover' }} />
+    <div className="auth-bg">
+      <div className="auth-orb o1" />
+      <div className="auth-orb o2" />
+      <div className="auth-card">
+        <div className="col" style={{ alignItems: 'center', textAlign: 'center', marginBottom: 16 }}>
+          <img src="./logo.png" alt="TOKO" className="brand-logo auth-logo-anim" style={{ width: 64, height: 64, objectFit: 'cover' }} />
           <div>
-            <div style={{ fontWeight: 900, fontSize: 19, color: 'var(--navy)' }}>TOKO POS</div>
-            <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{restaurantName}</div>
+            <div style={{ fontWeight: 900, fontSize: 22, color: 'var(--navy)', letterSpacing: '.4px' }}>TOKO Restaurant POS</div>
+            <div style={{ fontSize: 13, color: 'var(--muted)', fontWeight: 600 }}>{restaurantName}</div>
           </div>
         </div>
 
@@ -132,30 +136,25 @@ export function LoginScreen({ restaurantName }: { restaurantName: string }) {
           </div>
         )}
 
-        <div className="tabs" style={{ marginBottom: 14 }}>
+        <div className="tabs" style={{ marginBottom: 14, justifyContent: 'center' }}>
           <button className={`tab-btn ${mode === 'pin' ? 'active' : ''}`} onClick={() => setMode('pin')}><KeyRound size={14} /> Touch PIN</button>
           <button className={`tab-btn ${mode === 'password' ? 'active' : ''}`} onClick={() => setMode('password')}><Lock size={14} /> Username & Password</button>
         </div>
 
         {mode === 'pin' ? (
           <div className="col">
-            <input
-              className="input"
-              type="password"
-              value={pin}
-              onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              placeholder="Enter 4–6 digit PIN"
-              style={{ textAlign: 'center', fontSize: 22, letterSpacing: 8, fontWeight: 800 }}
-              onKeyDown={(e) => { if (e.key === 'Enter') doPinLogin(pin) }}
-            />
-            <div className="grid grid-3" style={{ gap: 8 }}>
+            <div className="pin-dots">
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <span key={i} className={`pin-dot ${i < pin.length ? 'filled' : ''}`} />
+              ))}
+            </div>
+            <div className="grid grid-3" style={{ gap: 9 }}>
               {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'Clear', '0', 'Go'].map((k) => (
                 <button
                   key={k}
                   type="button"
                   disabled={busy}
-                  className={`btn btn-lg ${k === 'Go' ? 'btn-primary' : k === 'Clear' ? 'btn-navy' : ''}`}
-                  style={{ fontSize: 18, fontWeight: 800 }}
+                  className={`btn pin-key ${k === 'Go' ? 'btn-primary' : k === 'Clear' ? 'btn-navy' : ''}`}
                   onClick={() => {
                     if (k === 'Clear') setPin('')
                     else if (k === 'Go') doPinLogin(pin)
@@ -171,7 +170,7 @@ export function LoginScreen({ restaurantName }: { restaurantName: string }) {
           <form className="col" onSubmit={doPasswordLogin}>
             <div><label className="label">Username</label><input className="input" required autoFocus value={username} onChange={(e) => setUsername(e.target.value)} /></div>
             <div><label className="label">Password</label><input className="input" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} /></div>
-            <button className="btn btn-primary btn-lg" disabled={busy} style={{ marginTop: 6 }}>{busy ? 'Signing in...' : 'Sign In'}</button>
+            <button className="btn btn-primary btn-lg" disabled={busy} style={{ marginTop: 8, borderRadius: 12 }}>{busy ? 'Signing in...' : 'Sign In to POS'}</button>
           </form>
         )}
       </div>

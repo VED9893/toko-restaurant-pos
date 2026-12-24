@@ -90,10 +90,12 @@ export function registerReportServices(): void {
       case 'daily_sales':
         return db
           .prepare(
-            `SELECT business_date date, COUNT(*) bills, SUM(gross_amount) gross, SUM(item_discount+bill_discount) discount,
-                    SUM(cgst+sgst+igst) gst, SUM(grand_total) netSales, SUM(paid_amount) collected, SUM(due_amount) due
-             FROM invoices WHERE business_date BETWEEN ? AND ? AND status!='cancelled'
-             GROUP BY business_date ORDER BY business_date DESC`
+            `SELECT i.business_date date, COUNT(*) bills,
+                    COALESCE((SELECT SUM(ii.qty) FROM invoice_items ii JOIN invoices i2 ON i2.id=ii.invoice_id WHERE i2.business_date=i.business_date AND i2.status!='cancelled'),0) itemsSold,
+                    SUM(i.gross_amount) gross, SUM(i.item_discount+i.bill_discount) discount,
+                    SUM(i.cgst+i.sgst+i.igst) gst, SUM(i.grand_total) netSales, SUM(i.paid_amount) collected, SUM(i.due_amount) due
+             FROM invoices i WHERE i.business_date BETWEEN ? AND ? AND i.status!='cancelled'
+             GROUP BY i.business_date ORDER BY i.business_date DESC`
           )
           .all(from, to)
       case 'monthly_sales':
@@ -259,6 +261,68 @@ export function registerReportServices(): void {
     } else {
       await host.htmlToPdf(reportHtml(a.title, a.subtitle || '', a.columns, a.rows), dest, { landscape: a.columns.length > 6 })
     }
+    return { path: dest }
+  })
+
+  // 1-Click Complete All-in-One Multi-Sheet Excel Report (Daily Sales + Items Sold + Payments + GST + Expenses)
+  rpc('reports.exportFullWorkbook', { perm: 'reports.export' }, async (_ctx, a: { from?: string; to?: string; path?: string }) => {
+    const db = getDb()
+    const to = a?.to || businessDate()
+    const from = a?.from || to
+    const dest =
+      a?.path ||
+      (await host.pickSaveFile({
+        title: 'Save Complete Business Report (Excel)',
+        defaultPath: `TOKO-Full-Report-${from}-to-${to}.xlsx`,
+        filters: [{ name: 'Excel Workbook', extensions: ['xlsx'] }]
+      }))
+    if (!dest) return null
+
+    const wb = new ExcelJS.Workbook()
+
+    const addSheet = (name: string, headers: string[], rows: (string | number)[][]) => {
+      const ws = wb.addWorksheet(name)
+      ws.addRow(headers)
+      for (const r of rows) ws.addRow(r)
+    }
+
+    const daily = db.prepare(
+      `SELECT i.business_date date, COUNT(*) bills,
+              COALESCE((SELECT SUM(ii.qty) FROM invoice_items ii JOIN invoices i2 ON i2.id=ii.invoice_id WHERE i2.business_date=i.business_date AND i2.status!='cancelled'),0) itemsSold,
+              SUM(i.gross_amount) gross, SUM(i.item_discount+i.bill_discount) discount, SUM(i.cgst+i.sgst+i.igst) gst, SUM(i.grand_total) netSales
+       FROM invoices i WHERE i.business_date BETWEEN ? AND ? AND i.status!='cancelled' GROUP BY i.business_date ORDER BY i.business_date DESC`
+    ).all(from, to) as any[]
+    addSheet('Daily Sales', ['Date', 'Bills', 'Items Sold', 'Gross (₹)', 'Discount (₹)', 'GST (₹)', 'Net Sales (₹)'],
+      daily.map((r) => [r.date, r.bills, r.itemsSold, toRupees(r.gross), toRupees(r.discount), toRupees(r.gst), toRupees(r.netSales)]))
+
+    const items = db.prepare(
+      `SELECT ii.name, COALESCE(c.name,'-') category, SUM(ii.qty) qty, SUM(ii.total) revenue
+       FROM invoice_items ii JOIN invoices i ON i.id=ii.invoice_id LEFT JOIN categories c ON c.id=ii.category_id
+       WHERE i.business_date BETWEEN ? AND ? AND i.status!='cancelled' GROUP BY ii.name, c.name ORDER BY qty DESC`
+    ).all(from, to) as any[]
+    addSheet('Items Sold', ['Item Name', 'Category', 'Quantity Sold', 'Revenue (₹)'],
+      items.map((r) => [r.name, r.category, r.qty, toRupees(r.revenue)]))
+
+    const pays = db.prepare(
+      `SELECT method, COUNT(*) count, SUM(amount) total FROM payments WHERE business_date BETWEEN ? AND ? AND is_refund=0 GROUP BY method`
+    ).all(from, to) as any[]
+    addSheet('Payments', ['Payment Method', 'Transactions', 'Amount (₹)'],
+      pays.map((r) => [String(r.method).toUpperCase(), r.count, toRupees(r.total)]))
+
+    const gst = db.prepare(
+      `SELECT ii.tax_rate rate, COALESCE(ii.hsn,'-') hsn, SUM(ii.taxable_amount) taxable, SUM(ii.cgst) cgst, SUM(ii.sgst) sgst, SUM(ii.igst) igst
+       FROM invoice_items ii JOIN invoices i ON i.id=ii.invoice_id WHERE i.business_date BETWEEN ? AND ? AND i.status!='cancelled' AND i.is_gst=1 GROUP BY ii.tax_rate, ii.hsn`
+    ).all(from, to) as any[]
+    addSheet('GST Summary', ['GST %', 'HSN', 'Taxable (₹)', 'CGST (₹)', 'SGST (₹)', 'IGST (₹)'],
+      gst.map((r) => [r.rate, r.hsn, toRupees(r.taxable), toRupees(r.cgst), toRupees(r.sgst), toRupees(r.igst)]))
+
+    const exps = db.prepare(
+      `SELECT e.date, c.name category, e.paid_to paidTo, e.description, e.amount FROM expenses e JOIN expense_categories c ON c.id=e.category_id WHERE e.date BETWEEN ? AND ? AND e.deleted_at IS NULL ORDER BY e.date DESC`
+    ).all(from, to) as any[]
+    addSheet('Expenses', ['Date', 'Category', 'Paid To', 'Description', 'Amount (₹)'],
+      exps.map((r) => [r.date, r.category, r.paidTo || '', r.description || '', toRupees(r.amount)]))
+
+    await wb.xlsx.writeFile(dest)
     return { path: dest }
   })
   void fmtMoney

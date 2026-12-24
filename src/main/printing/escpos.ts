@@ -196,12 +196,12 @@ export async function dispatchRawToPrinter(
 ): Promise<void> {
   const copies = Math.max(1, Math.min(5, printer.copies ?? 1))
   for (let i = 0; i < copies; i++) {
-    if (printer.connection === 'lan') {
+    if (printer.connection === 'lan' || printer.connection === 'wifi') {
       await sendTcpRaw(printer.address, data)
     } else if (printer.connection === 'file') {
       writeFileSync(printer.address, data)
     } else {
-      // 'windows' or 'serial' -> route through Windows spooler / host raw printer
+      // 'usb' | 'bluetooth' | 'windows' | 'serial' -> route through Windows spooler / host raw printer
       await host.printRaw(printer.address, data)
     }
   }

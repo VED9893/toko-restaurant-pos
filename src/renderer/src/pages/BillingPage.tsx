@@ -14,6 +14,7 @@ export function BillingPage() {
   const [payAmt, setPayAmt] = useState('')
   const [cancelInv, setCancelInv] = useState<any>(null)
   const [cancelReason, setCancelReason] = useState('')
+  const [billPreview, setBillPreview] = useState<{ invoiceNo: string; html: string } | null>(null)
   const toast = useAppStore((s) => s.toast)
 
   async function load() {
@@ -51,7 +52,11 @@ export function BillingPage() {
                     {(i.status === 'unpaid' || i.status === 'partial') && (
                       <button className="btn btn-sm btn-green" title="Take Payment" onClick={() => { setPayInv(i); setPayAmt(String(toRupees(i.due_amount))) }}><CreditCard size={13} /></button>
                     )}
-                    <button className="btn btn-sm" title="Print Duplicate" onClick={async () => { await rpcCall('billing.printInvoice', { invoiceId: i.id, duplicate: true }); toast('Duplicate invoice sent to printer', 'ok') }}><Printer size={13} /></button>
+                    <button className="btn btn-sm" title="Print Duplicate" onClick={async () => {
+                      const pr = await rpcCall<any>('billing.printInvoice', { invoiceId: i.id, duplicate: true })
+                      if (pr?.html) setBillPreview({ invoiceNo: i.invoice_no, html: pr.html })
+                      toast('Duplicate invoice ready to print', 'ok')
+                    }}><Printer size={13} /></button>
                     <button className="btn btn-sm" title="Share on WhatsApp" onClick={async () => { const w = await rpcCall<any>('billing.whatsappShare', { invoiceId: i.id }); await rpcCall('system.openExternal', { url: w.url }) }}><Share2 size={13} /></button>
                     {i.status !== 'cancelled' && (
                       <button className="btn btn-sm btn-danger" title="Cancel Bill" onClick={() => { setCancelInv(i); setCancelReason('') }}><XCircle size={13} /></button>
@@ -63,6 +68,25 @@ export function BillingPage() {
           </tbody>
         </table>
       </div>
+
+      {billPreview && (
+        <Modal
+          title={`Bill Print Preview — ${billPreview.invoiceNo}`}
+          onClose={() => setBillPreview(null)}
+          footer={
+            <>
+              <button className="btn" onClick={() => setBillPreview(null)}>Close</button>
+              <button className="btn btn-primary" onClick={() => window.toko.printPreview(billPreview.html)}>
+                <Printer size={14} /> Print Bill
+              </button>
+            </>
+          }
+        >
+          <div style={{ display: 'flex', justifyContent: 'center', background: '#f1f5f9', padding: 12, borderRadius: 10 }}>
+            <iframe title="Duplicate Bill Preview" srcDoc={billPreview.html} style={{ width: 340, height: 470, border: '1px solid #cbd5e1', borderRadius: 8, background: '#fff' }} />
+          </div>
+        </Modal>
+      )}
 
       {payInv && (
         <Modal title={`Pay Invoice ${payInv.invoice_no}`} onClose={() => setPayInv(null)}

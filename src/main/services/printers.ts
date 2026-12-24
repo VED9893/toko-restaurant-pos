@@ -12,13 +12,13 @@ export function registerPrinterServices(): void {
   )
 
   rpc('printers.save', { perm: 'printer.manage' }, (ctx, a: {
-    id?: number; name: string; connection: 'windows' | 'lan' | 'serial' | 'file'; address: string
+    id?: number; name: string; connection: 'usb' | 'bluetooth' | 'wifi' | 'lan' | 'windows' | 'serial' | 'file'; address: string
     paperWidth?: number; charsPerLine?: number; purpose?: 'bill' | 'kot' | 'both'
     isDefaultBill?: boolean; autoCut?: boolean; openDrawer?: boolean; copies?: number
   }) => {
     const db = getDb()
     const name = v.str(a.name, 'Printer name', { max: 60 })
-    const connection = v.oneOf(a.connection, 'Connection', ['windows', 'lan', 'serial', 'file'] as const)
+    const connection = v.oneOf(a.connection, 'Connection', ['usb', 'bluetooth', 'wifi', 'lan', 'windows', 'serial', 'file'] as const)
     const address = v.str(a.address, 'Printer address/name', { max: 160 })
     const paperWidth = a.paperWidth === 58 ? 58 : 80
     const chars = a.charsPerLine || (paperWidth === 58 ? 32 : 42)

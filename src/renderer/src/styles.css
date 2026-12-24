@@ -124,6 +124,53 @@ table.tbl tr:hover td { background: #fff7ed55; }
 .tab-btn.active { color: var(--orange); border-bottom-color: var(--orange); }
 
 /* KPI card */
-.kpi { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px; border-top: 3px solid var(--orange); }
+.kpi { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px; border-top: 3px solid var(--orange); box-shadow: 0 2px 8px rgba(15,23,42,.04); transition: transform .15s ease, box-shadow .15s ease; }
+.kpi:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(15,23,42,.08); }
 .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; }
 .kpi-val { font-size: 22px; font-weight: 800; color: var(--navy); margin-top: 4px; }
+
+/* Animated Premium Login & Setup Screen */
+@keyframes authFadeUp {
+  from { opacity: 0; transform: translateY(22px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes orbFloat {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(24px, -28px) scale(1.08); }
+}
+@keyframes logoGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(249,115,22,.45); }
+  50% { box-shadow: 0 0 26px 6px rgba(249,115,22,.35); }
+}
+@keyframes dotPop {
+  0% { transform: scale(.5); }
+  70% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+.auth-bg {
+  min-height: 100vh; position: relative; overflow: hidden; display: grid; place-items: center; padding: 20px;
+  background: radial-gradient(circle at 20% 20%, #1e293b 0%, #0f172a 55%, #090d16 100%);
+}
+.auth-orb {
+  position: absolute; border-radius: 50%; filter: blur(70px); pointer-events: none; opacity: .45;
+  animation: orbFloat 9s ease-in-out infinite;
+}
+.auth-orb.o1 { width: 340px; height: 340px; background: var(--orange); top: -80px; left: -60px; }
+.auth-orb.o2 { width: 380px; height: 380px; background: #2563eb; bottom: -100px; right: -80px; animation-delay: -4.5s; }
+.auth-card {
+  position: relative; z-index: 2; width: 100%; max-width: 430px; padding: 28px; border-radius: 20px;
+  background: rgba(255,255,255,.96); backdrop-filter: blur(18px);
+  border: 1px solid rgba(255,255,255,.4);
+  box-shadow: 0 25px 65px rgba(0,0,0,.45);
+  animation: authFadeUp .55s cubic-bezier(.16,1,.3,1) both;
+}
+.auth-logo-anim { animation: logoGlow 3s ease-in-out infinite; border-radius: 14px; }
+.pin-dots { display: flex; justify-content: center; gap: 12px; padding: 12px 0; }
+.pin-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #cbd5e1; transition: .15s; }
+.pin-dot.filled { background: var(--orange); border-color: var(--orange); animation: dotPop .2s ease; }
+.pin-key {
+  font-size: 20px; font-weight: 800; min-height: 52px; border-radius: 12px;
+  transition: transform .08s ease, background .12s ease, box-shadow .12s ease;
+}
+.pin-key:active { transform: scale(.94); }
+

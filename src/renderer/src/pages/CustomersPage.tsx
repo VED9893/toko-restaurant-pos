@@ -12,10 +12,15 @@ export function CustomersPage() {
   const [walletModal, setWalletModal] = useState<any>(null)
   const [dueModal, setDueModal] = useState<any>(null)
   const [histModal, setHistModal] = useState<any>(null)
+  const [cf, setCf] = useState<any>({})
   const toast = useAppStore((s) => s.toast)
 
   async function load() {
-    setCustomers(await rpcCall('customers.list', { search }))
+    const [list, f] = await Promise.all([
+      rpcCall<any[]>('customers.list', { search }),
+      rpcCall<any>('settings.get', { key: 'fields' }).catch(() => ({}))
+    ])
+    setCustomers(list); setCf(f?.customer || {})
   }
   useEffect(() => { load() }, [search])
 
@@ -58,10 +63,10 @@ export function CustomersPage() {
         >
           <div className="grid grid-2">
             <div><label className="label">Name *</label><input className="input" value={modal.name} onChange={(e) => setModal({ ...modal, name: e.target.value })} /></div>
-            <div><label className="label">Mobile</label><input className="input" value={modal.phone} onChange={(e) => setModal({ ...modal, phone: e.target.value })} /></div>
-            <div style={{ gridColumn: '1/-1' }}><label className="label">Address</label><input className="input" value={modal.address} onChange={(e) => setModal({ ...modal, address: e.target.value })} /></div>
-            <div><label className="label">Birthday</label><input className="input" type="date" value={modal.birthday} onChange={(e) => setModal({ ...modal, birthday: e.target.value })} /></div>
-            <div><label className="label">Anniversary</label><input className="input" type="date" value={modal.anniversary} onChange={(e) => setModal({ ...modal, anniversary: e.target.value })} /></div>
+            {cf.phone !== false && <div><label className="label">Mobile</label><input className="input" value={modal.phone} onChange={(e) => setModal({ ...modal, phone: e.target.value })} /></div>}
+            {cf.address !== false && <div style={{ gridColumn: '1/-1' }}><label className="label">Address</label><input className="input" value={modal.address} onChange={(e) => setModal({ ...modal, address: e.target.value })} /></div>}
+            {cf.birthday !== false && <div><label className="label">Birthday</label><input className="input" type="date" value={modal.birthday} onChange={(e) => setModal({ ...modal, birthday: e.target.value })} /></div>}
+            {cf.anniversary !== false && <div><label className="label">Anniversary</label><input className="input" type="date" value={modal.anniversary} onChange={(e) => setModal({ ...modal, anniversary: e.target.value })} /></div>}
           </div>
         </Modal>
       )}

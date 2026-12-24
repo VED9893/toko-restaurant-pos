@@ -9,6 +9,7 @@ import type { AuthOverride } from '../core/auth'
 import { tableLabelForOrder, loadOrderDetail } from './orders'
 import { deductStockForInvoice, reverseStockForInvoice } from './inventory'
 import { buildBillEscPos, dispatchRawToPrinter, type BillPrintData } from '../printing/escpos'
+import { billHtml } from '../printing/templates'
 
 export interface PaymentInput {
   method: PaymentMethod
@@ -325,7 +326,8 @@ export function registerBillingServices(): void {
     emit('invoices.changed', { invoiceId })
     emit('tables.changed')
     emit('inventory.changed')
-    return { invoiceId, invoice: db.prepare('SELECT * FROM invoices WHERE id=?').get(invoiceId), printResult }
+    const html = billHtml(getInvoicePrintData(invoiceId, false), invCfg.paperWidth || 80, invCfg.billFormat || 'classic_thermal')
+    return { invoiceId, invoice: db.prepare('SELECT * FROM invoices WHERE id=?').get(invoiceId), printResult, html }
   })
 
   // ───────────── Split Bill: equal, by items, or by custom amounts ─────────────
@@ -505,7 +507,29 @@ export function registerBillingServices(): void {
   rpc('billing.printInvoice', { perm: ['bill.print', 'bill.reprint'] }, async (ctx, a: { invoiceId: number; duplicate?: boolean }) => {
     const res = await printInvoiceToBillPrinter(a.invoiceId, !!a.duplicate)
     logActivity(ctx.userId, 'invoice.print', 'invoice', a.invoiceId, { duplicate: !!a.duplicate })
-    return { ...res, data: getInvoicePrintData(a.invoiceId, !!a.duplicate) }
+    const data = getInvoicePrintData(a.invoiceId, !!a.duplicate)
+    const invCfg = getSetting('invoice')
+    const html = billHtml(data, invCfg.paperWidth || 80, invCfg.billFormat || 'classic_thermal')
+    return { ...res, data, html }
+  })
+
+  rpc('billing.previewFormat', {}, (_ctx, a: { format: string; paperWidth?: number }) => {
+    const prof = getSetting('profile')
+    const invCfg = getSetting('invoice')
+    const sample: BillPrintData = {
+      restaurant: { name: prof.name, address: prof.address || 'Main Market Road', phone: prof.phone || '9876543210', gstin: prof.gstin || '29AAAAA0000A1Z5', fssai: prof.fssai || '11223344556677', header: invCfg.header, footer: invCfg.footer, currencySymbol: prof.currencySymbol || '₹' },
+      invoiceNo: 'INV-2026-27/00108', isGst: true, orderType: 'dine_in', tableLabel: 'T1', waiterName: 'Ravi', cashierName: 'Admin',
+      customerName: 'Amit Sharma', customerPhone: '9876500001', createdAt: nowIso(),
+      items: [
+        { name: 'Paneer Butter Masala', variantName: 'Full', qty: 1, unitPrice: 28000, addonsTotal: 0, total: 28000 },
+        { name: 'Garlic Butter Naan', variantName: null, qty: 2, unitPrice: 6500, addonsTotal: 0, total: 13000 },
+        { name: 'Fresh Lime Soda', variantName: null, qty: 2, unitPrice: 8000, addonsTotal: 0, total: 16000 }
+      ],
+      grossAmount: 57000, discountAmount: 2000, taxableAmount: 55000, cgst: 1375, sgst: 1375, igst: 0,
+      serviceCharge: 2750, packingCharge: 0, deliveryCharge: 0, roundOff: 0, grandTotal: 60500,
+      paidAmount: 60500, dueAmount: 0, payments: [{ method: 'upi', amount: 60500 }]
+    }
+    return billHtml(sample, a.paperWidth || invCfg.paperWidth || 80, a.format || 'classic_thermal')
   })
 
   rpc('billing.whatsappShare', {}, (_ctx, a: { invoiceId: number; phone?: string }) => {

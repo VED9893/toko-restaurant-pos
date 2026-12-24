@@ -113,6 +113,15 @@ export interface InvoiceSettings {
   autoPrintOnSettle: boolean
   autoPrintKot: boolean
   terms: string
+  billFormat: string
+}
+
+export interface ThemeSettings {
+  preset: string
+  primary: string
+  sidebar: string
+  summaryBg: string
+  pageBg: string
 }
 
 export interface LoyaltySettings {
@@ -154,6 +163,16 @@ export interface UpdateSettings {
   autoDownload: boolean
 }
 
+export interface FieldSettings {
+  product: {
+    photo: boolean; barcode: boolean; vegType: boolean; category: boolean; purchasePrice: boolean
+    gstRate: boolean; hsn: boolean; kitchenDept: boolean; variants: boolean; addons: boolean
+  }
+  purchase: { supplierInvoiceNo: boolean; taxRate: boolean; paidNow: boolean }
+  customer: { phone: boolean; address: boolean; birthday: boolean; anniversary: boolean }
+  sale: { waiter: boolean; customer: boolean; discountBtn: boolean; transferBtn: boolean; vegFilter: boolean; favFilter: boolean }
+}
+
 export interface SettingsMap {
   profile: RestaurantProfile
   tax: TaxSettings
@@ -168,6 +187,9 @@ export interface SettingsMap {
   businessDayStartHour: number // late-night restaurants: business day rolls over at this hour
   sound: { kdsNewOrder: boolean; volume: number }
   customerDisplay: { enabled: boolean; message: string }
+  pos: { tableSystemEnabled: boolean }
+  theme: ThemeSettings
+  fields: FieldSettings
 }
 
 export const DEFAULT_SETTINGS: SettingsMap = {
@@ -185,7 +207,7 @@ export const DEFAULT_SETTINGS: SettingsMap = {
     prefix: 'INV', nonGstPrefix: 'BILL', kotPrefix: 'KOT', orderPrefix: 'ORD', padLength: 5, resetEachFinancialYear: true,
     header: '', footer: 'Thank you! Visit again.', showLogo: true, showGstin: true, showHsn: false, showTaxBreakup: true,
     showCustomer: true, showWaiter: true, showQr: false, paperWidth: 80, copies: 1, autoPrintOnSettle: true,
-    autoPrintKot: true, terms: ''
+    autoPrintKot: true, terms: '', billFormat: 'classic_thermal'
   },
   loyalty: { enabled: false, earnPerRupees: 100, pointValue: 100, minRedeemPoints: 50 },
   qr: { enabled: true, port: 4545, autoAccept: false, allowOnlinePay: false, baseUrl: '', welcomeText: 'Welcome! Scan, order & enjoy.' },
@@ -195,7 +217,15 @@ export const DEFAULT_SETTINGS: SettingsMap = {
   setupComplete: false,
   businessDayStartHour: 4,
   sound: { kdsNewOrder: true, volume: 0.8 },
-  customerDisplay: { enabled: false, message: 'Thank you for visiting!' }
+  customerDisplay: { enabled: false, message: 'Thank you for visiting!' },
+  pos: { tableSystemEnabled: true },
+  theme: { preset: 'toko_orange', primary: '#f97316', sidebar: '#0f172a', summaryBg: '#243247', pageBg: '#f1f5f9' },
+  fields: {
+    product: { photo: true, barcode: true, vegType: true, category: true, purchasePrice: true, gstRate: true, hsn: true, kitchenDept: true, variants: true, addons: true },
+    purchase: { supplierInvoiceNo: true, taxRate: true, paidNow: true },
+    customer: { phone: true, address: true, birthday: true, anniversary: true },
+    sale: { waiter: true, customer: true, discountBtn: true, transferBtn: true, vegFilter: true, favFilter: true }
+  }
 }
 
 export type SettingKey = keyof SettingsMap

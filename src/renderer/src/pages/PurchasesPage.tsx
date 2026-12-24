@@ -14,15 +14,17 @@ export function PurchasesPage() {
   const [poModal, setPoModal] = useState<any>(null)
   const [payModal, setPayModal] = useState<any>(null)
   const [ledgerModal, setLedgerModal] = useState<{ supplier: any; rows: any[] } | null>(null)
+  const [fCfg, setFCfg] = useState<any>({})
   const toast = useAppStore((s) => s.toast)
 
   async function load() {
-    const [s, p, m] = await Promise.all([
+    const [s, p, m, f] = await Promise.all([
       rpcCall<any[]>('purchases.suppliers'),
       rpcCall<any[]>('purchases.list'),
-      rpcCall<any[]>('inventory.materials')
+      rpcCall<any[]>('inventory.materials'),
+      rpcCall<any>('settings.get', { key: 'fields' }).catch(() => ({}))
     ])
-    setSuppliers(s); setPurchases(p); setMaterials(m)
+    setSuppliers(s); setPurchases(p); setMaterials(m); setFCfg(f?.purchase || {})
   }
   useEffect(() => { load() }, [])
 
@@ -101,16 +103,16 @@ export function PurchasesPage() {
         >
           <div className="grid grid-3">
             <div><label className="label">Supplier</label><select className="select" value={poModal.supplierId} onChange={(e) => setPoModal({ ...poModal, supplierId: e.target.value })}>{suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
-            <div><label className="label">Supplier Invoice #</label><input className="input" value={poModal.supplierInvoiceNo} onChange={(e) => setPoModal({ ...poModal, supplierInvoiceNo: e.target.value })} /></div>
-            <div><label className="label">Paid Now (₹)</label><input className="input" type="number" step="0.01" value={poModal.paidStr} onChange={(e) => setPoModal({ ...poModal, paidStr: e.target.value })} /></div>
+            {fCfg.supplierInvoiceNo !== false && <div><label className="label">Supplier Invoice #</label><input className="input" value={poModal.supplierInvoiceNo} onChange={(e) => setPoModal({ ...poModal, supplierInvoiceNo: e.target.value })} /></div>}
+            {fCfg.paidNow !== false && <div><label className="label">Paid Now (₹)</label><input className="input" type="number" step="0.01" value={poModal.paidStr} onChange={(e) => setPoModal({ ...poModal, paidStr: e.target.value })} /></div>}
           </div>
           <div className="between"><label className="label">Items</label><button className="btn btn-sm" onClick={() => setPoModal({ ...poModal, items: [...poModal.items, { materialId: materials[0].id, qty: 1, costStr: '0', taxRate: 5 }] })}>+ Item</button></div>
           {poModal.items.map((it: any, idx: number) => (
-            <div key={idx} className="grid grid-4">
+            <div key={idx} className={`grid ${fCfg.taxRate !== false ? 'grid-4' : 'grid-3'}`}>
               <select className="select" value={it.materialId} onChange={(e) => setPoModal({ ...poModal, items: poModal.items.map((x: any, i: number) => i === idx ? { ...x, materialId: e.target.value } : x) })}>{materials.map((m) => <option key={m.id} value={m.id}>{m.name} ({m.unit})</option>)}</select>
               <input className="input" type="number" step="0.01" placeholder="Qty" value={it.qty} onChange={(e) => setPoModal({ ...poModal, items: poModal.items.map((x: any, i: number) => i === idx ? { ...x, qty: e.target.value } : x) })} />
               <input className="input" type="number" step="0.01" placeholder="Rate ₹" value={it.costStr} onChange={(e) => setPoModal({ ...poModal, items: poModal.items.map((x: any, i: number) => i === idx ? { ...x, costStr: e.target.value } : x) })} />
-              <input className="input" type="number" placeholder="Tax %" value={it.taxRate} onChange={(e) => setPoModal({ ...poModal, items: poModal.items.map((x: any, i: number) => i === idx ? { ...x, taxRate: e.target.value } : x) })} />
+              {fCfg.taxRate !== false && <input className="input" type="number" placeholder="Tax %" value={it.taxRate} onChange={(e) => setPoModal({ ...poModal, items: poModal.items.map((x: any, i: number) => i === idx ? { ...x, taxRate: e.target.value } : x) })} />}
             </div>
           ))}
         </Modal>

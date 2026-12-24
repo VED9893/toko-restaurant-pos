@@ -15,6 +15,7 @@ export function PosPage() {
   const toast = useAppStore((s) => s.toast)
 
   // Left panel
+  const [tableSystemEnabled, setTableSystemEnabled] = useState(true)
   const [orderType, setOrderType] = useState<OrderType>('dine_in')
   const [floors, setFloors] = useState<any[]>([])
   const [floorId, setFloorId] = useState<number>(0)
@@ -62,17 +63,25 @@ export function PosPage() {
 
   const [transferModal, setTransferModal] = useState(false)
   const [transferTableId, setTransferTableId] = useState(0)
+  const [billPreview, setBillPreview] = useState<{ invoiceId: number; invoiceNo: string; html: string } | null>(null)
+  const [sf, setSf] = useState<any>({})
 
   async function loadSideData() {
-    const [fl, tb, ao, cats, ags, custs, stf] = await Promise.all([
+    const [fl, tb, ao, cats, ags, custs, stf, posCfg, fCfg] = await Promise.all([
       rpcCall<any[]>('floors.list'),
       rpcCall<any[]>('tables.list'),
       rpcCall<any[]>('orders.list', { status: 'active' }),
       rpcCall<any[]>('menu.categories'),
       rpcCall<any[]>('menu.addonGroups'),
       rpcCall<any[]>('customers.list', { limit: 100 }),
-      rpcCall<any[]>('staff.list')
+      rpcCall<any[]>('staff.list'),
+      rpcCall<any>('settings.get', { key: 'pos' }).catch(() => ({ tableSystemEnabled: true })),
+      rpcCall<any>('settings.get', { key: 'fields' }).catch(() => ({}))
     ])
+    const tblOn = posCfg?.tableSystemEnabled !== false
+    setTableSystemEnabled(tblOn)
+    setSf(fCfg?.sale || {})
+    if (!tblOn) setOrderType((cur) => (cur === 'dine_in' ? 'takeaway' : cur))
     setFloors(fl); setTables(tb); setActiveOrders(ao); setCategories(cats); setAddonGroups(ags)
     setCustomers(custs); setWaiters(stf)
   }
@@ -187,6 +196,9 @@ export function PosPage() {
     })
     toast(`Bill ${res.invoice.invoice_no} settled (${fmtMoney(res.invoice.grand_total)})`, 'ok')
     setPayModal(false)
+    if (res.html) {
+      setBillPreview({ invoiceId: res.invoiceId, invoiceNo: res.invoice.invoice_no, html: res.html })
+    }
     openPosOrder(null)
     setOrder(null)
     loadSideData()
@@ -224,8 +236,8 @@ export function PosPage() {
       <div className="pos-layout">
         {/* ───────── LEFT PANEL: Mode + Floors + Tables / Active Orders ───────── */}
         <div className="pos-left">
-          <div style={{ padding: 8, borderBottom: '1px solid var(--border)', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 4 }}>
-            {ORDER_TYPES.map((t) => (
+          <div style={{ padding: 8, borderBottom: '1px solid var(--border)', display: 'grid', gridTemplateColumns: tableSystemEnabled ? '1fr 1fr 1fr' : '1fr 1fr', gap: 4 }}>
+            {(tableSystemEnabled ? ORDER_TYPES : (['takeaway', 'delivery'] as const)).map((t) => (
               <button
                 key={t}
                 className={`btn btn-sm ${orderType === t ? 'btn-primary' : ''}`}
@@ -239,12 +251,12 @@ export function PosPage() {
                   }
                 }}
               >
-                {ORDER_TYPE_LABELS[t]}
+                {!tableSystemEnabled && t === 'takeaway' ? 'Counter Bill' : ORDER_TYPE_LABELS[t]}
               </button>
             ))}
           </div>
 
-          {orderType === 'dine_in' ? (
+          {tableSystemEnabled && orderType === 'dine_in' ? (
             <>
               <div style={{ padding: 8, borderBottom: '1px solid var(--border)', display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                 <button className={`btn btn-sm ${floorId === 0 ? 'btn-navy' : ''}`} onClick={() => setFloorId(0)}>All</button>
@@ -319,10 +331,14 @@ export function PosPage() {
                 placeholder="Search dish name, code, or scan barcode + Enter..."
               />
             </div>
-            <button className={`btn btn-sm ${vegFilter === 'all' ? 'btn-navy' : ''}`} onClick={() => setVegFilter('all')}>All</button>
-            <button className={`btn btn-sm ${vegFilter === 'veg' ? 'btn-green' : ''}`} onClick={() => setVegFilter('veg')}>Veg</button>
-            <button className={`btn btn-sm ${vegFilter === 'nonveg' ? 'btn-danger' : ''}`} onClick={() => setVegFilter('nonveg')}>Non-Veg</button>
-            <button className={`btn btn-sm ${favOnly ? 'btn-primary' : ''}`} onClick={() => setFavOnly(!favOnly)}><Star size={14} /> Fav</button>
+            {sf.vegFilter !== false && (
+              <>
+                <button className={`btn btn-sm ${vegFilter === 'all' ? 'btn-navy' : ''}`} onClick={() => setVegFilter('all')}>All</button>
+                <button className={`btn btn-sm ${vegFilter === 'veg' ? 'btn-green' : ''}`} onClick={() => setVegFilter('veg')}>Veg</button>
+                <button className={`btn btn-sm ${vegFilter === 'nonveg' ? 'btn-danger' : ''}`} onClick={() => setVegFilter('nonveg')}>Non-Veg</button>
+              </>
+            )}
+            {sf.favFilter !== false && <button className={`btn btn-sm ${favOnly ? 'btn-primary' : ''}`} onClick={() => setFavOnly(!favOnly)}><Star size={14} /> Fav</button>}
           </div>
 
           <div className="row" style={{ overflowX: 'auto', paddingBottom: 4, flexShrink: 0 }}>
@@ -377,41 +393,47 @@ export function PosPage() {
               </div>
               {order && (
                 <div className="row">
-                  {order.order_type === 'dine_in' && (
+                  {order.order_type === 'dine_in' && sf.transferBtn !== false && (
                     <button className="btn btn-sm" title="Change Table" onClick={() => { setTransferTableId(0); setTransferModal(true) }}>
                       <ArrowRightLeft size={13} />
                     </button>
                   )}
-                  <button className="btn btn-sm" title="Bill Discount" onClick={() => { setDiscVal(String(order.discount_value || '')); setDiscReason(order.discount_reason || ''); setBillDiscModal(true) }}>
-                    <Percent size={13} />
-                  </button>
+                  {sf.discountBtn !== false && (
+                    <button className="btn btn-sm" title="Bill Discount" onClick={() => { setDiscVal(String(order.discount_value || '')); setDiscReason(order.discount_reason || ''); setBillDiscModal(true) }}>
+                      <Percent size={13} />
+                    </button>
+                  )}
                 </div>
               )}
             </div>
-            {order && (
+            {order && (sf.waiter !== false || sf.customer !== false) && (
               <div className="grid grid-2" style={{ gap: 6, marginTop: 8 }}>
-                <select
-                  className="select"
-                  style={{ padding: '4px 8px', fontSize: 12 }}
-                  value={order.waiter_id || ''}
-                  onChange={async (e) => setOrder(await rpcCall('orders.updateMeta', { orderId: order.id, waiterId: Number(e.target.value) || null }))}
-                >
-                  <option value="">Waiter: Unassigned</option>
-                  {waiters.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-                </select>
-                <select
-                  className="select"
-                  style={{ padding: '4px 8px', fontSize: 12 }}
-                  value={order.customer_id || ''}
-                  onChange={async (e) => {
-                    const cid = Number(e.target.value) || null
-                    const c = customers.find((x) => x.id === cid)
-                    setOrder(await rpcCall('orders.updateMeta', { orderId: order.id, customerId: cid, customerName: c?.name || '', customerPhone: c?.phone || '' }))
-                  }}
-                >
-                  <option value="">Walk-in Customer</option>
-                  {customers.map((c) => <option key={c.id} value={c.id}>{c.name} {c.phone ? `(${c.phone})` : ''}</option>)}
-                </select>
+                {sf.waiter !== false && (
+                  <select
+                    className="select"
+                    style={{ padding: '4px 8px', fontSize: 12 }}
+                    value={order.waiter_id || ''}
+                    onChange={async (e) => setOrder(await rpcCall('orders.updateMeta', { orderId: order.id, waiterId: Number(e.target.value) || null }))}
+                  >
+                    <option value="">Waiter: Unassigned</option>
+                    {waiters.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+                  </select>
+                )}
+                {sf.customer !== false && (
+                  <select
+                    className="select"
+                    style={{ padding: '4px 8px', fontSize: 12 }}
+                    value={order.customer_id || ''}
+                    onChange={async (e) => {
+                      const cid = Number(e.target.value) || null
+                      const c = customers.find((x) => x.id === cid)
+                      setOrder(await rpcCall('orders.updateMeta', { orderId: order.id, customerId: cid, customerName: c?.name || '', customerPhone: c?.phone || '' }))
+                    }}
+                  >
+                    <option value="">Walk-in Customer</option>
+                    {customers.map((c) => <option key={c.id} value={c.id}>{c.name} {c.phone ? `(${c.phone})` : ''}</option>)}
+                  </select>
+                )}
               </div>
             )}
           </div>
@@ -462,7 +484,7 @@ export function PosPage() {
           </div>
 
           {order?.calc && (
-            <div style={{ padding: '12px 14px', borderTop: '2px solid #334155', background: '#243247', color: '#e2e8f0', fontSize: 12.5, display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <div style={{ padding: '12px 14px', borderTop: '2px solid #334155', background: 'var(--summary-bg, #243247)', color: '#e2e8f0', fontSize: 12.5, display: 'flex', flexDirection: 'column', gap: 4 }}>
               <div className="between"><span style={{ color: '#cbd5e1' }}>Subtotal</span><b style={{ color: '#fff' }}>{fmtMoney(order.calc.gross)}</b></div>
               {(order.calc.itemDiscount + order.calc.billDiscount) > 0 && (
                 <div className="between" style={{ color: '#4ade80' }}><span>Discount</span><b>-{fmtMoney(order.calc.itemDiscount + order.calc.billDiscount)}</b></div>
@@ -504,8 +526,13 @@ export function PosPage() {
           <Printer size={15} /> Print KOT
         </button>
         <button className="btn" disabled={!order || !activeCartItems.length} onClick={async () => {
-          if (order.invoices?.[0]) { await rpcCall('billing.printInvoice', { invoiceId: order.invoices[0].id }); toast('Bill printed', 'ok') }
-          else openPayment()
+          if (order.invoices?.[0]) {
+            const pr = await rpcCall<any>('billing.printInvoice', { invoiceId: order.invoices[0].id })
+            if (pr?.html) setBillPreview({ invoiceId: order.invoices[0].id, invoiceNo: order.invoices[0].invoice_no, html: pr.html })
+            toast('Bill ready to print', 'ok')
+          } else {
+            openPayment()
+          }
         }}>
           <Printer size={15} /> Print Bill
         </button>
@@ -732,6 +759,38 @@ export function PosPage() {
             <option value={0}>-- Choose Available Table --</option>
             {tables.filter((t) => t.status !== 'occupied').map((t) => <option key={t.id} value={t.id}>{t.floorName} — {t.number}</option>)}
           </select>
+        </Modal>
+      )}
+      {/* Bill Print Preview Modal (shows automatically after settling a bill) */}
+      {billPreview && (
+        <Modal
+          title={`Bill Print Preview — ${billPreview.invoiceNo}`}
+          onClose={() => setBillPreview(null)}
+          footer={
+            <>
+              <button
+                className="btn"
+                onClick={async () => {
+                  const w = await rpcCall<any>('billing.whatsappShare', { invoiceId: billPreview.invoiceId })
+                  await rpcCall('system.openExternal', { url: w.url })
+                }}
+              >
+                Share on WhatsApp
+              </button>
+              <button className="btn" onClick={() => setBillPreview(null)}>Close</button>
+              <button className="btn btn-primary" onClick={() => window.toko.printPreview(billPreview.html)}>
+                <Printer size={15} /> Print Bill
+              </button>
+            </>
+          }
+        >
+          <div style={{ display: 'flex', justifyContent: 'center', background: '#f1f5f9', padding: 12, borderRadius: 10 }}>
+            <iframe
+              title="Bill Receipt Preview"
+              srcDoc={billPreview.html}
+              style={{ width: 340, height: 470, border: '1px solid #cbd5e1', borderRadius: 8, background: '#fff' }}
+            />
+          </div>
         </Modal>
       )}
       <span style={{ display: 'none' }}><Users /></span>

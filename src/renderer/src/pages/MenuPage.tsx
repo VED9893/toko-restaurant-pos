@@ -42,11 +42,17 @@ export function MenuPage() {
   const [prodModal, setProdModal] = useState<any>(null)
   const [catModal, setCatModal] = useState<any>(null)
   const [addonModal, setAddonModal] = useState<any>(null)
+  const [pf, setPf] = useState<any>({})
   const toast = useAppStore((s) => s.toast)
 
   async function loadMeta() {
-    const [c, d, a] = await Promise.all([rpcCall<any[]>('menu.categories'), rpcCall<any[]>('menu.departments'), rpcCall<any[]>('menu.addonGroups')])
-    setCats(c); setDepts(d); setAddons(a)
+    const [c, d, a, f] = await Promise.all([
+      rpcCall<any[]>('menu.categories'),
+      rpcCall<any[]>('menu.departments'),
+      rpcCall<any[]>('menu.addonGroups'),
+      rpcCall<any>('settings.get', { key: 'fields' }).catch(() => ({}))
+    ])
+    setCats(c); setDepts(d); setAddons(a); setPf(f?.product || {})
   }
   async function loadProducts(page = 1) {
     const r = await rpcCall<any>('menu.products', { search, categoryId: catFilter || undefined, includeInactive: true, page, pageSize: 50 })
@@ -236,73 +242,77 @@ export function MenuPage() {
         <Modal title={prodModal.id ? 'Edit Product' : 'Add Product'} wide onClose={() => setProdModal(null)}
           footer={<><button className="btn" onClick={() => setProdModal(null)}>Cancel</button><button className="btn btn-primary" onClick={saveProduct}>Save Product</button></>}
         >
-          <div className="row" style={{ gap: 14, padding: 10, background: '#f8fafc', border: '1px solid var(--border)', borderRadius: 10 }}>
-            {prodModal.image ? (
-              <img src={prodModal.image} alt="Product preview" style={{ width: 76, height: 76, objectFit: 'cover', borderRadius: 9, border: '1.5px solid var(--orange)' }} />
-            ) : (
-              <div style={{ width: 76, height: 76, borderRadius: 9, background: '#fff', border: '1.5px dashed #cbd5e1', display: 'grid', placeItems: 'center', color: '#94a3b8' }}>
-                <ImagePlus size={26} />
-              </div>
-            )}
-            <div className="col" style={{ gap: 6, flex: 1 }}>
-              <div style={{ fontWeight: 700, fontSize: 13.5 }}>Item Photo (Dish Image)</div>
-              <div style={{ fontSize: 12, color: 'var(--muted)' }}>Upload JPG / PNG / WebP photo — automatically resized for fast POS & QR menu display.</div>
-              <div className="row">
-                <label className="btn btn-sm btn-primary" style={{ cursor: 'pointer' }}>
-                  <Upload size={13} /> {prodModal.image ? 'Change Photo' : 'Upload Photo'}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    style={{ display: 'none' }}
-                    onChange={async (e) => {
-                      const file = e.target.files?.[0]
-                      if (!file) return
-                      try {
-                        const dataUrl = await compressImageFile(file)
-                        setProdModal((m: any) => ({ ...m, image: dataUrl }))
-                        toast('Photo attached', 'ok')
-                      } catch (err) {
-                        toast((err as Error).message, 'err')
-                      }
-                      e.target.value = ''
-                    }}
-                  />
-                </label>
-                {prodModal.image && (
-                  <button type="button" className="btn btn-sm btn-danger" onClick={() => setProdModal({ ...prodModal, image: '' })}>
-                    <X size={13} /> Remove Photo
-                  </button>
-                )}
+          {pf.photo !== false && (
+            <div className="row" style={{ gap: 14, padding: 10, background: '#f8fafc', border: '1px solid var(--border)', borderRadius: 10 }}>
+              {prodModal.image ? (
+                <img src={prodModal.image} alt="Product preview" style={{ width: 76, height: 76, objectFit: 'cover', borderRadius: 9, border: '1.5px solid var(--orange)' }} />
+              ) : (
+                <div style={{ width: 76, height: 76, borderRadius: 9, background: '#fff', border: '1.5px dashed #cbd5e1', display: 'grid', placeItems: 'center', color: '#94a3b8' }}>
+                  <ImagePlus size={26} />
+                </div>
+              )}
+              <div className="col" style={{ gap: 6, flex: 1 }}>
+                <div style={{ fontWeight: 700, fontSize: 13.5 }}>Item Photo (Dish Image)</div>
+                <div style={{ fontSize: 12, color: 'var(--muted)' }}>Upload JPG / PNG / WebP photo — automatically resized for fast POS & QR menu display.</div>
+                <div className="row">
+                  <label className="btn btn-sm btn-primary" style={{ cursor: 'pointer' }}>
+                    <Upload size={13} /> {prodModal.image ? 'Change Photo' : 'Upload Photo'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      style={{ display: 'none' }}
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0]
+                        if (!file) return
+                        try {
+                          const dataUrl = await compressImageFile(file)
+                          setProdModal((m: any) => ({ ...m, image: dataUrl }))
+                          toast('Photo attached', 'ok')
+                        } catch (err) {
+                          toast((err as Error).message, 'err')
+                        }
+                        e.target.value = ''
+                      }}
+                    />
+                  </label>
+                  {prodModal.image && (
+                    <button type="button" className="btn btn-sm btn-danger" onClick={() => setProdModal({ ...prodModal, image: '' })}>
+                      <X size={13} /> Remove Photo
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
+          )}
           <div className="grid grid-3">
             <div><label className="label">Code *</label><input className="input" value={prodModal.code} onChange={(e) => setProdModal({ ...prodModal, code: e.target.value })} /></div>
-            <div><label className="label">Barcode</label><input className="input" value={prodModal.barcode || ''} onChange={(e) => setProdModal({ ...prodModal, barcode: e.target.value })} /></div>
-            <div><label className="label">Veg / Non-Veg</label><select className="select" value={prodModal.vegType} onChange={(e) => setProdModal({ ...prodModal, vegType: e.target.value })}><option value="veg">Veg</option><option value="nonveg">Non-Veg</option><option value="egg">Egg</option></select></div>
+            {pf.barcode !== false && <div><label className="label">Barcode</label><input className="input" value={prodModal.barcode || ''} onChange={(e) => setProdModal({ ...prodModal, barcode: e.target.value })} /></div>}
+            {pf.vegType !== false && <div><label className="label">Veg / Non-Veg</label><select className="select" value={prodModal.vegType} onChange={(e) => setProdModal({ ...prodModal, vegType: e.target.value })}><option value="veg">Veg</option><option value="nonveg">Non-Veg</option><option value="egg">Egg</option></select></div>}
             <div style={{ gridColumn: '1/3' }}><label className="label">Product Name *</label><input className="input" value={prodModal.name} onChange={(e) => setProdModal({ ...prodModal, name: e.target.value })} /></div>
-            <div><label className="label">Category</label><select className="select" value={prodModal.categoryId || ''} onChange={(e) => setProdModal({ ...prodModal, categoryId: e.target.value })}><option value="">-- None --</option>{cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
+            {pf.category !== false && <div><label className="label">Category</label><select className="select" value={prodModal.categoryId || ''} onChange={(e) => setProdModal({ ...prodModal, categoryId: e.target.value })}><option value="">-- None --</option>{cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>}
             <div><label className="label">Selling Price (₹) *</label><input className="input" type="number" step="0.01" value={prodModal.priceStr} onChange={(e) => setProdModal({ ...prodModal, priceStr: e.target.value })} /></div>
-            <div><label className="label">Purchase / Food Cost (₹)</label><input className="input" type="number" step="0.01" value={prodModal.purchaseStr} onChange={(e) => setProdModal({ ...prodModal, purchaseStr: e.target.value })} /></div>
-            <div><label className="label">GST %</label><input className="input" type="number" step="0.5" value={prodModal.gstRate} onChange={(e) => setProdModal({ ...prodModal, gstRate: e.target.value })} /></div>
-            <div><label className="label">HSN Code</label><input className="input" value={prodModal.hsn || ''} onChange={(e) => setProdModal({ ...prodModal, hsn: e.target.value })} /></div>
-            <div><label className="label">Kitchen Department</label><select className="select" value={prodModal.kitchenDeptId || ''} onChange={(e) => setProdModal({ ...prodModal, kitchenDeptId: e.target.value })}><option value="">Use Category Default</option>{depts.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>
+            {pf.purchasePrice !== false && <div><label className="label">Purchase / Food Cost (₹)</label><input className="input" type="number" step="0.01" value={prodModal.purchaseStr} onChange={(e) => setProdModal({ ...prodModal, purchaseStr: e.target.value })} /></div>}
+            {pf.gstRate !== false && <div><label className="label">GST %</label><input className="input" type="number" step="0.5" value={prodModal.gstRate} onChange={(e) => setProdModal({ ...prodModal, gstRate: e.target.value })} /></div>}
+            {pf.hsn !== false && <div><label className="label">HSN Code</label><input className="input" value={prodModal.hsn || ''} onChange={(e) => setProdModal({ ...prodModal, hsn: e.target.value })} /></div>}
+            {pf.kitchenDept !== false && <div><label className="label">Kitchen Department</label><select className="select" value={prodModal.kitchenDeptId || ''} onChange={(e) => setProdModal({ ...prodModal, kitchenDeptId: e.target.value })}><option value="">Use Category Default</option>{depts.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>}
             <div className="row" style={{ paddingTop: 22 }}>
               <label className="row"><input type="checkbox" checked={!!prodModal.isAvailable} onChange={(e) => setProdModal({ ...prodModal, isAvailable: e.target.checked })} /> Available</label>
               <label className="row"><input type="checkbox" checked={!!prodModal.isFavorite} onChange={(e) => setProdModal({ ...prodModal, isFavorite: e.target.checked })} /> Favorite</label>
             </div>
           </div>
-          <div>
-            <div className="between"><label className="label">Variants (Half / Full / Small / Medium / Large)</label><button className="btn btn-sm" onClick={() => setProdModal({ ...prodModal, variants: [...(prodModal.variants || []), { kind: 'portion', name: 'Half', priceStr: '' }] })}>+ Variant</button></div>
-            {(prodModal.variants || []).map((vr: any, idx: number) => (
-              <div key={idx} className="row" style={{ marginTop: 6 }}>
-                <input className="input" placeholder="Variant name (Half / Full / Large)" value={vr.name} onChange={(e) => setProdModal({ ...prodModal, variants: prodModal.variants.map((x: any, i: number) => i === idx ? { ...x, name: e.target.value } : x) })} />
-                <input className="input" style={{ maxWidth: 140 }} type="number" placeholder="Price ₹" value={vr.priceStr} onChange={(e) => setProdModal({ ...prodModal, variants: prodModal.variants.map((x: any, i: number) => i === idx ? { ...x, priceStr: e.target.value } : x) })} />
-                <button className="btn btn-sm btn-danger" onClick={() => setProdModal({ ...prodModal, variants: prodModal.variants.filter((_: any, i: number) => i !== idx) })}><Trash2 size={13} /></button>
-              </div>
-            ))}
-          </div>
-          {addons.length > 0 && (
+          {pf.variants !== false && (
+            <div>
+              <div className="between"><label className="label">Variants (Half / Full / Small / Medium / Large)</label><button className="btn btn-sm" onClick={() => setProdModal({ ...prodModal, variants: [...(prodModal.variants || []), { kind: 'portion', name: 'Half', priceStr: '' }] })}>+ Variant</button></div>
+              {(prodModal.variants || []).map((vr: any, idx: number) => (
+                <div key={idx} className="row" style={{ marginTop: 6 }}>
+                  <input className="input" placeholder="Variant name (Half / Full / Large)" value={vr.name} onChange={(e) => setProdModal({ ...prodModal, variants: prodModal.variants.map((x: any, i: number) => i === idx ? { ...x, name: e.target.value } : x) })} />
+                  <input className="input" style={{ maxWidth: 140 }} type="number" placeholder="Price ₹" value={vr.priceStr} onChange={(e) => setProdModal({ ...prodModal, variants: prodModal.variants.map((x: any, i: number) => i === idx ? { ...x, priceStr: e.target.value } : x) })} />
+                  <button className="btn btn-sm btn-danger" onClick={() => setProdModal({ ...prodModal, variants: prodModal.variants.filter((_: any, i: number) => i !== idx) })}><Trash2 size={13} /></button>
+                </div>
+              ))}
+            </div>
+          )}
+          {pf.addons !== false && addons.length > 0 && (
             <div>
               <label className="label">Attached Add-on Groups</label>
               <div className="row-wrap">
