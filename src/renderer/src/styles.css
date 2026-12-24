@@ -95,7 +95,7 @@ table.tbl tr:hover td { background: #fff7ed55; }
 .veg-dot.egg::after { background: #d97706; }
 
 /* POS 3-panel layout */
-.pos-layout { display: grid; grid-template-columns: 220px 1fr 390px; flex: 1; min-height: 0; overflow: hidden; }
+.pos-layout { display: grid; grid-template-columns: 220px 1fr 415px; flex: 1; min-height: 0; overflow: hidden; }
 .pos-left { background: #fff; border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
 .pos-center { background: var(--bg); display: flex; flex-direction: column; overflow: hidden; padding: 10px; gap: 8px; }
 .pos-right { background: #fff; border-left: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }

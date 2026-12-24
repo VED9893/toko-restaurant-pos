@@ -238,7 +238,7 @@ export function PosPage() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
-      <div className="pos-layout" style={!tableSystemEnabled ? { gridTemplateColumns: '1fr 390px' } : undefined}>
+      <div className="pos-layout" style={!tableSystemEnabled ? { gridTemplateColumns: '1fr 415px' } : undefined}>
         {/* ───────── LEFT PANEL: Mode + Floors + Tables / Active Orders (hidden when Table System OFF) ───────── */}
         {tableSystemEnabled && (
           <div className="pos-left">
@@ -453,7 +453,7 @@ export function PosPage() {
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                     {!!p.isFavorite && <Star size={12} fill="#f97316" color="#f97316" />}
-                    <span style={{ fontWeight: 800, color: 'var(--orange)', fontSize: 13.5 }}>{fmtMoney(p.price)}</span>
+                    <span style={{ fontWeight: 800, color: 'var(--orange)', fontSize: 16.5 }}>{fmtMoney(p.price)}</span>
                   </div>
                 </button>
               ) : (
@@ -477,7 +477,7 @@ export function PosPage() {
                   </div>
                   <div style={{ fontWeight: 700, fontSize: gridCols === 1 ? 15 : 13, lineHeight: 1.25, margin: '6px 0', color: 'var(--navy)' }}>{p.name}</div>
                   <div className="between" style={{ width: '100%' }}>
-                    <span style={{ fontWeight: 800, color: 'var(--orange)', fontSize: gridCols === 1 ? 15 : 13.5 }}>{fmtMoney(p.price)}</span>
+                    <span style={{ fontWeight: 800, color: 'var(--orange)', fontSize: gridCols === 1 ? 19 : gridCols === 2 ? 17.5 : 16 }}>{fmtMoney(p.price)}</span>
                     {p.variants?.length > 0 && <span style={{ fontSize: 10, color: 'var(--muted)' }}>{p.variants.length} sizes</span>}
                   </div>
                 </button>
@@ -550,49 +550,98 @@ export function PosPage() {
             )}
           </div>
 
-          <div style={{ flex: 1, overflowY: 'auto', padding: 8 }} className="col">
+          <div style={{ flex: 1, overflowY: 'auto', padding: 6, gap: 5 }} className="col">
             {activeCartItems.length === 0 && (
               <div style={{ textAlign: 'center', color: 'var(--muted)', padding: 30, fontSize: 13 }}>Cart is empty</div>
             )}
-            {activeCartItems.map((it: any) => (
-              <div key={it.id} style={{ padding: 8, border: '1px solid var(--border)', borderRadius: 8, background: it.status === 'pending' ? '#fff7ed' : '#fff' }}>
-                <div className="between">
-                  <div style={{ fontWeight: 700, fontSize: 13 }}>
-                    {it.name} {it.variant_name ? <span style={{ color: 'var(--muted)', fontWeight: 500 }}>({it.variant_name})</span> : ''}
-                    {it.status === 'pending' ? <span className="badge b-orange" style={{ marginLeft: 6 }}>NEW</span> : <span className="badge b-green" style={{ marginLeft: 6 }}>KOT</span>}
+            {activeCartItems.map((it: any) => {
+              const addonText = it.addons?.length > 0 ? ` | + ${it.addons.map((a: any) => a.name).join(', ')}` : ''
+              const noteText = it.note ? ` | * ${it.note}` : ''
+              const fullTitle = `${it.name}${it.variant_name ? ` (${it.variant_name})` : ''} [${it.status === 'pending' ? 'NEW' : 'KOT'}]${addonText}${noteText}`
+              return (
+                <div
+                  key={it.id}
+                  title={fullTitle}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    padding: '5px 7px',
+                    border: '1px solid var(--border)',
+                    borderRadius: 8,
+                    background: it.status === 'pending' ? '#fff7ed' : '#fff',
+                    minHeight: 38
+                  }}
+                >
+                  {it.productImage ? (
+                    <img
+                      src={it.productImage}
+                      alt={it.name}
+                      style={{ width: 28, height: 28, objectFit: 'cover', borderRadius: 5, flexShrink: 0, border: '1px solid var(--border)' }}
+                    />
+                  ) : (
+                    <div
+                      style={{
+                        width: 28, height: 28, borderRadius: 5, flexShrink: 0,
+                        background: it.status === 'pending' ? '#ffedd5' : '#f1f5f9',
+                        color: it.status === 'pending' ? '#c2410c' : '#64748b',
+                        display: 'grid', placeItems: 'center', fontSize: 11, fontWeight: 800
+                      }}
+                    >
+                      {String(it.name || '?').charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <span
+                    title={it.status === 'pending' ? 'NEW (Not sent to KOT)' : 'Sent to KOT'}
+                    style={{
+                      width: 7, height: 7, borderRadius: 99, flexShrink: 0,
+                      background: it.status === 'pending' ? '#f97316' : '#16a34a'
+                    }}
+                  />
+                  <div style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: 700, fontSize: 12.5, color: 'var(--navy)' }}>
+                    {it.name}
+                    {it.variant_name ? <span style={{ color: 'var(--muted)', fontWeight: 500 }}> ({it.variant_name})</span> : ''}
                   </div>
-                  <b>{fmtMoney(Math.round(it.qty * (it.unit_price + it.addons_total)))}</b>
-                </div>
-                {it.addons?.length > 0 && <div style={{ fontSize: 11, color: 'var(--muted)' }}>+ {it.addons.map((a: any) => a.name).join(', ')}</div>}
-                {it.note && <div style={{ fontSize: 11, color: '#b45309', fontStyle: 'italic' }}>* {it.note}</div>}
-                <div className="between" style={{ marginTop: 6 }}>
-                  <div className="row" style={{ gap: 4 }}>
+                  <div className="row" style={{ gap: 2, flexShrink: 0 }}>
                     <button
                       className="btn btn-sm"
-                      style={{ padding: '2px 7px', minHeight: 26 }}
+                      style={{ padding: '1px 5px', minHeight: 22 }}
                       onClick={async () => {
                         if (it.qty <= 1) setOrder(await rpcCall('orders.removeItem', { orderId: order.id, itemId: it.id }))
                         else setOrder(await rpcCall('orders.updateItem', { orderId: order.id, itemId: it.id, qty: it.qty - 1 }))
                       }}
-                    ><Minus size={12} /></button>
-                    <span style={{ minWidth: 22, textAlign: 'center', fontWeight: 800, fontSize: 13 }}>{it.qty}</span>
+                    ><Minus size={11} /></button>
+                    <span style={{ minWidth: 18, textAlign: 'center', fontWeight: 800, fontSize: 12 }}>{it.qty}</span>
                     <button
                       className="btn btn-sm"
-                      style={{ padding: '2px 7px', minHeight: 26 }}
+                      style={{ padding: '1px 5px', minHeight: 22 }}
                       onClick={async () => setOrder(await rpcCall('orders.updateItem', { orderId: order.id, itemId: it.id, qty: it.qty + 1 }))}
-                    ><Plus size={12} /></button>
+                    ><Plus size={11} /></button>
                   </div>
-                  <div className="row" style={{ gap: 4 }}>
-                    <button className="btn btn-sm" style={{ padding: '2px 6px', minHeight: 26 }} title="Note / Item Discount" onClick={() => setItemEdit({ ...it, discVal: it.discount_value || 0, discType: it.discount_type || 'percent', noteText: it.note || '' })}>
-                      <MessageSquare size={12} />
+                  <b style={{ minWidth: 48, textAlign: 'right', fontSize: 12.5, flexShrink: 0, color: 'var(--navy)' }}>
+                    {fmtMoney(Math.round(it.qty * (it.unit_price + it.addons_total)))}
+                  </b>
+                  <div className="row" style={{ gap: 2, flexShrink: 0 }}>
+                    <button
+                      className="btn btn-sm"
+                      style={{ padding: '1px 4px', minHeight: 22, color: it.note || it.discount_value ? 'var(--orange)' : undefined }}
+                      title="Note / Item Discount"
+                      onClick={() => setItemEdit({ ...it, discVal: it.discount_value || 0, discType: it.discount_type || 'percent', noteText: it.note || '' })}
+                    >
+                      <MessageSquare size={11} />
                     </button>
-                    <button className="btn btn-sm" style={{ padding: '2px 6px', minHeight: 26, color: 'var(--red)' }} title="Delete Item" onClick={async () => setOrder(await rpcCall('orders.removeItem', { orderId: order.id, itemId: it.id }))}>
-                      <Trash2 size={12} />
+                    <button
+                      className="btn btn-sm"
+                      style={{ padding: '1px 4px', minHeight: 22, color: 'var(--red)' }}
+                      title="Delete Item"
+                      onClick={async () => setOrder(await rpcCall('orders.removeItem', { orderId: order.id, itemId: it.id }))}
+                    >
+                      <Trash2 size={11} />
                     </button>
                   </div>
                 </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
 
           {order?.calc && (

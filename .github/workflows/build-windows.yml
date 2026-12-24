@@ -34,20 +34,20 @@ jobs:
       - name: Create ZIP package
         shell: pwsh
         run: |
-          Compress-Archive -Path "dist/TOKO-Restaurant-POS-Setup-1.0.4.exe","README.md" -DestinationPath "dist/TOKO-Restaurant-POS-Windows-Installer.zip" -Force
+          Compress-Archive -Path "dist/TOKO-Restaurant-POS-Setup-1.0.5.exe","README.md" -DestinationPath "dist/TOKO-Restaurant-POS-Windows-Installer.zip" -Force
 
       - name: Publish GitHub Release with Direct Download Links
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.4
-          name: TOKO Restaurant POS v1.0.4 (Windows Installer)
+          tag_name: v1.0.5
+          name: TOKO Restaurant POS v1.0.5 (Windows Installer)
           body: |
-            ## TOKO Restaurant POS v1.0.4 — Windows 10 / 11 Installer
-            - **Table Order Notifications:** Real-time sound chime, popup toast alert, and Topbar Notification Bell with unread badge & clickable order jump whenever a new order arrives from any table (POS/Waiter or Table QR scan).
-            - **RED Highlight for Occupied Tables:** Every table (`T1`, `T2`, `T3`, All) with an active order turns **RED** automatically in both POS Left Panel and Tables Management.
-            - Includes Cancel Order (first, instant All Clear) & enlarged PRINT BILL (last), Grid/List + 1x-4x POS view, full-width left products when Table System is OFF, Item Photo Upload, Auto Bill Print Preview, 10 Bill Formats, Color Theme Customizer, Form Fields Customizer, USB/Bluetooth/Wi-Fi/LAN Printers, and Animated Login.
+            ## TOKO Restaurant POS v1.0.5 — Windows 10 / 11 Installer
+            - **Single-Line POS Cart Items with Product Photos:** Every added product in the right POS billing panel now fits cleanly in **one single line** with its **product photo thumbnail**, status indicator, item name, `- qty +`, price, and note/delete buttons.
+            - **Larger POS Product Price Font:** Product prices in both Grid View and List View are now bigger and easier to read at a glance.
+            - Includes Table Order Notifications (Sound + Toast + Bell Badge), RED highlight for occupied tables (`T1`, `T2`, `T3`, All), Cancel Order (first, instant All Clear) & enlarged PRINT BILL (last), Grid/List + 1x-4x POS view, full-width left products when Table System is OFF, Item Photo Upload, Auto Bill Print Preview, 10 Bill Formats, Color Theme Customizer, Form Fields Customizer, USB/Bluetooth/Wi-Fi/LAN Printers, and Animated Login.
           files: |
-            dist/TOKO-Restaurant-POS-Setup-1.0.4.exe
+            dist/TOKO-Restaurant-POS-Setup-1.0.5.exe
             dist/TOKO-Restaurant-POS-Windows-Installer.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

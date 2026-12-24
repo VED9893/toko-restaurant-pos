@@ -38,8 +38,10 @@ export function loadOrderDetail(orderId: number) {
 
   const items = db
     .prepare(
-      `SELECT oi.*, kd.name kitchenDeptName
-       FROM order_items oi LEFT JOIN kitchen_departments kd ON kd.id=oi.kitchen_dept_id
+      `SELECT oi.*, kd.name kitchenDeptName, p.image productImage
+       FROM order_items oi
+       LEFT JOIN kitchen_departments kd ON kd.id=oi.kitchen_dept_id
+       LEFT JOIN products p ON p.id=oi.product_id
        WHERE oi.order_id=? ORDER BY oi.id`
     )
     .all(orderId) as any[]
