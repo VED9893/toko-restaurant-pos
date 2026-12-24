@@ -1,7 +1,7 @@
 import { getDb, tx } from '../db/database'
 import { rpc, type Ctx } from '../core/rpc'
 import { emit } from '../core/events'
-import { AppError, businessDate, getSetting, logActivity, nextSeq, nowIso, padNo, uuid, v } from '../core/util'
+import { AppError, businessDate, getSetting, logActivity, nextSeq, notify, nowIso, padNo, uuid, v } from '../core/util'
 import { calculateBill, type CalcLineInput, type DiscountType } from '../../shared/calc'
 import type { AuthOverride } from '../core/auth'
 import { ORDER_TYPES, type OrderType } from '../../shared/types'
@@ -274,9 +274,13 @@ export function registerOrderServices(): void {
 
   rpc('orders.create', { perm: 'order.create' }, (ctx, a: any) => {
     const id = createOrderInternal(ctx, a)
-    emit('orders.changed', { orderId: id })
+    const detail = loadOrderDetail(id)
+    if (detail.tableLabel) {
+      notify('table_order', `Table ${detail.tableLabel} — New Order`, `Order ${detail.order_no} opened`, 'order', id)
+    }
+    emit('orders.changed', { orderId: id, isNew: true, tableLabel: detail.tableLabel, orderNo: detail.order_no })
     emit('tables.changed')
-    return loadOrderDetail(id)
+    return detail
   })
 
   rpc('orders.addItem', { perm: 'order.create' }, (ctx, a: any) => {

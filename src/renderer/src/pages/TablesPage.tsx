@@ -90,26 +90,26 @@ export function TablesPage() {
       ) : (
         <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))' }}>
           {visible.map((t) => {
-            const bg = t.status === 'occupied' ? '#fff7ed' : t.status === 'reserved' ? '#eff6ff' : '#f0fdf4'
-            const border = t.status === 'occupied' ? '#f97316' : t.status === 'reserved' ? '#3b82f6' : '#22c55e'
+            const bg = t.status === 'occupied' ? '#fef2f2' : t.status === 'reserved' ? '#eff6ff' : '#f0fdf4'
+            const border = t.status === 'occupied' ? '#dc2626' : t.status === 'reserved' ? '#3b82f6' : '#22c55e'
             return (
               <div key={t.id} className="card col" style={{ background: bg, borderColor: border, borderWidth: 2, gap: 8 }}>
                 <div className="between">
                   <div>
-                    <div style={{ fontSize: 18, fontWeight: 900, color: 'var(--navy)' }}>{t.number} {t.name ? `· ${t.name}` : ''}</div>
+                    <div style={{ fontSize: 18, fontWeight: 900, color: t.status === 'occupied' ? '#991b1b' : 'var(--navy)' }}>{t.number} {t.name ? `· ${t.name}` : ''}</div>
                     <div style={{ fontSize: 11.5, color: 'var(--muted)' }}>{t.floorName} • {t.capacity} seats</div>
                   </div>
-                  <span className={`badge ${t.status === 'occupied' ? 'b-orange' : t.status === 'reserved' ? 'b-blue' : 'b-green'}`}>
+                  <span className={`badge ${t.status === 'occupied' ? 'b-red' : t.status === 'reserved' ? 'b-blue' : 'b-green'}`}>
                     {t.status.toUpperCase()}
                   </span>
                 </div>
 
                 {t.status === 'occupied' && (
-                  <div style={{ fontSize: 12.5, background: '#fff', padding: 8, borderRadius: 8, border: '1px solid #fed7aa' }}>
+                  <div style={{ fontSize: 12.5, background: '#fff', padding: 8, borderRadius: 8, border: '1px solid #fca5a5' }}>
                     <div className="between"><b>{t.orderNo}</b><span className="row" style={{ gap: 3 }}><Clock size={12} /> {elapsed(t.openedAt)}</span></div>
                     <div className="between" style={{ marginTop: 4 }}>
                       <span>{t.itemCount} items {t.waiterName ? `• ${t.waiterName}` : ''}</span>
-                      <b style={{ color: 'var(--orange)' }}>{fmtMoney(t.runningSubtotal)}</b>
+                      <b style={{ color: '#dc2626' }}>{fmtMoney(t.runningSubtotal)}</b>
                     </div>
                     {!!t.billRequested && <div className="badge b-red" style={{ marginTop: 4 }}>Bill Requested</div>}
                     {!!t.qrPending && <div className="badge b-blue" style={{ marginTop: 4 }}>New QR Order</div>}

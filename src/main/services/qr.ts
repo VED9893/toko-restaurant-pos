@@ -159,7 +159,7 @@ export function startQrServer(): Promise<number> {
           }
           const detail = loadOrderDetail(oid)
           notify('qr_order', `QR Order — Table ${tbl.number}`, `${body.items.length} item(s) ordered via QR`, 'order', oid)
-          emit('orders.changed', { orderId: oid, qr: true })
+          emit('orders.changed', { orderId: oid, qr: true, isNew: true, tableLabel: tbl.number, orderNo: detail.order_no, itemCount: body.items.length })
           emit('tables.changed')
           res.writeHead(200, { 'Content-Type': 'application/json' })
           res.end(JSON.stringify({ ok: true, orderId: oid, orderNo: detail.order_no }))

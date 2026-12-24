@@ -275,19 +275,27 @@ export function PosPage() {
                 <div style={{ flex: 1, overflowY: 'auto', padding: 8, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, alignContent: 'start' }}>
                   {visibleTables.map((t) => {
                     const sel = order?.table_id === t.id
-                    const bg = sel ? '#f97316' : t.status === 'occupied' ? '#ffedd5' : t.status === 'reserved' ? '#dbeafe' : '#f0fdf4'
-                    const col = sel ? '#fff' : '#0f172a'
+                    const occ = t.status === 'occupied'
+                    const bg = sel
+                      ? (occ ? '#dc2626' : 'var(--orange)')
+                      : occ
+                        ? '#fee2e2'
+                        : t.status === 'reserved'
+                          ? '#dbeafe'
+                          : '#f0fdf4'
+                    const col = sel ? '#fff' : occ ? '#991b1b' : '#0f172a'
+                    const bdr = sel ? (occ ? '#991b1b' : 'var(--orange)') : occ ? '#dc2626' : t.status === 'reserved' ? '#3b82f6' : '#22c55e'
                     return (
                       <button
                         key={t.id}
                         onClick={() => selectTable(t)}
                         style={{
-                          background: bg, color: col, border: `1.5px solid ${sel ? '#ea580c' : t.status === 'occupied' ? '#f97316' : '#cbd5e1'}`,
+                          background: bg, color: col, border: `2px solid ${bdr}`,
                           borderRadius: 9, padding: '8px 6px', cursor: 'pointer', textAlign: 'left'
                         }}
                       >
                         <div style={{ fontWeight: 800, fontSize: 14 }}>{t.number}</div>
-                        <div style={{ fontSize: 10.5, opacity: 0.85 }}>{t.status === 'occupied' ? fmtMoney(t.runningSubtotal) : `${t.capacity} seats`}</div>
+                        <div style={{ fontSize: 10.5, opacity: 0.9, fontWeight: occ ? 700 : 500 }}>{occ ? fmtMoney(t.runningSubtotal) : `${t.capacity} seats`}</div>
                       </button>
                     )
                   })}
